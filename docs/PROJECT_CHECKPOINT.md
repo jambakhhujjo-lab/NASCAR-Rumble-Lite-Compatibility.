@@ -24,12 +24,12 @@ Last updated: 2026-12-14
 2. **Target profile:** completed using the reported Indonesian 4/128 GB model. ABI remains an explicit open item.
 3. **Source baseline import:** completed from `NASCAR-Rumble-Android` branch `feature/touch-controls-editor`, source commit `56c9e76c7d02f65c686df1a7de28b5fa80c6933d`.
 4. **Initial native + APK build:** completed. GitHub Actions run #3, commit `5071a45e7168f0bd46b06d83d7dba00906e8d7a8`, conclusion `success`.
-5. **APK package verification:** completed. GitHub Actions run #4, commit `cbccc79b6c68760e1c22bad4a1c957509ccbad98`, conclusion `success`.
+5. **APK package verification:** completed. GitHub Actions run #5, commit `3741213511b88ffe153a11b80453bbbd693e836c`, conclusion `success`. Run #5 includes the additional JNI host dynamic-dependency allowlist check.
    - Artifact: `nascar-rumble-burik-lite-arm64-debug`
-   - Artifact ID: `16723702690`
-   - Artifact ZIP SHA-256: `8a680765100a303b768acb9b358e8109ace88cbccf385e8c3c5b5f578364ccf6`
+   - Artifact ID: `16723554621`
+   - Artifact ZIP SHA-256: `07a0b87c256edfd82d28d5f309e0369fd7371f39764e54c2c22680baf1f076f0`
    - APK size: 4,111,187 bytes
-   - APK SHA-256: `79012e568d643f0cd56ec6bd6b94776edcec03fd5b3bc06e4a77594e86647030`
+   - APK SHA-256: `eaf13805afa7647e1dcac8ae20042a892bf9b5f49275e93dc652b9e6de254390`
    - Package: `com.nascar.rumble.buriklite`
    - Version: `0.1.0 (1)`
    - minSdk 26; targetSdk 35
@@ -52,7 +52,7 @@ Last updated: 2026-12-14
 - The launcher icon preparation script still downloads its source image during CI. Make this input deterministic in a later build-hygiene checkpoint.
 - UI build label now matches package version 0.1.0 (commit `3741213511b88ffe153a11b80453bbbd693e836c`).
 - CI run #5 is checking the JNI host's dynamic dependencies as well as the core; result pending.
-- Extend CI to check the JNI host's dynamic dependencies as well as the core.
+- JNI host dynamic dependencies are now checked against Android system libraries; run #5 passed.
 - A successful build and APK verification do not prove installation or gameplay on the target handset.
 
 ## Operating rule
