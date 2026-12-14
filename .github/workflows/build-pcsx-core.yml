@@ -98,22 +98,50 @@ jobs:
       - name: Build Android APK with packaged core
         run: gradle assembleDebug
 
-      - name: Verify APK contains ARM64 core and license
+      - name: Verify APK identity, signature, alignment and native payload
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n1)"
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -type f -name zipalign | sort -V | tail -n1)"
+          test -x "$AAPT" && test -x "$APKSIGNER" && test -x "$ZIPALIGN"
+          "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
+          grep -F "package: name='com.nascar.rumble.buriklite' versionCode='1' versionName='0.1.0'" /tmp/apk-badging.txt
+          grep -F "sdkVersion:'26'" /tmp/apk-badging.txt
+          grep -F "targetSdkVersion:'35'" /tmp/apk-badging.txt
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee /tmp/apk-signature.txt
+          "$ZIPALIGN" -c -v 4 "$APK"
           unzip -l "$APK" | grep 'lib/arm64-v8a/libpcsx_rearmed_libretro.so'
           unzip -l "$APK" | grep 'PCSX-REARMED-GPL-2.0.txt'
           unzip -l "$APK" | grep -E 'res/mipmap-(mdpi|hdpi|xhdpi|xxhdpi|xxxhdpi)-v4/ic_launcher.png'
           unzip -l "$APK" | grep 'lib/arm64-v8a/libnara_libretro_host.so'
+          if unzip -Z1 "$APK" | grep -qE '^lib/(armeabi|armeabi-v7a|x86|x86_64)/'; then
+            echo "Unexpected non-ARM64 native library found in baseline APK"; exit 1
+          fi
           unzip -p "$APK" lib/arm64-v8a/libpcsx_rearmed_libretro.so > /tmp/core-from-apk.so
           unzip -p "$APK" lib/arm64-v8a/libnara_libretro_host.so > /tmp/host-from-apk.so
+          readelf -h /tmp/core-from-apk.so | grep 'Class:.*ELF64'
           readelf -h /tmp/core-from-apk.so | grep 'Machine:.*AArch64'
+          readelf -h /tmp/host-from-apk.so | grep 'Class:.*ELF64'
           readelf -h /tmp/host-from-apk.so | grep 'Machine:.*AArch64'
           for symbol in Java_com_nascar_rumble_MainActivity_probeCore Java_com_nascar_rumble_MainActivity_nativeLoadGame Java_com_nascar_rumble_MainActivity_nativeUnloadGame Java_com_nascar_rumble_MainActivity_nativeSetButton Java_com_nascar_rumble_MainActivity_nativeSetSurface Java_com_nascar_rumble_MainActivity_nativeStartLoop Java_com_nascar_rumble_MainActivity_nativeStopLoop Java_com_nascar_rumble_MainActivity_nativeGetAudioSampleRate Java_com_nascar_rumble_MainActivity_nativePullAudio Java_com_nascar_rumble_MainActivity_nativeSaveState Java_com_nascar_rumble_MainActivity_nativeLoadState; do
             readelf -Ws /tmp/host-from-apk.so | awk -v sym="$symbol" '$4 == "FUNC" && $5 == "GLOBAL" && $6 == "DEFAULT" && $7 != "UND" && $8 == sym { found=1 } END { exit !found }'
           done
-          echo "APK contains ARM64 core, ARM64 JNI host and all required JNI entry points."
+          sha256sum "$APK" | tee app/build/outputs/apk/debug/app-debug.apk.sha256
+          {
+            echo "Package: com.nascar.rumble.buriklite"
+            echo "Version: 0.1.0 (1)"
+            echo "Min SDK: 26"
+            echo "Target SDK: 35"
+            echo "Native ABI: arm64-v8a only"
+            echo "Native libraries: libnara_libretro_host.so, libpcsx_rearmed_libretro.so"
+            echo "Signature: debug key; not a production release signature"
+            cat /tmp/apk-signature.txt
+            cat app/build/outputs/apk/debug/app-debug.apk.sha256
+          } > app/build/outputs/apk/debug/BUILD-VERIFICATION.txt
+          cp "$APK" app/build/outputs/apk/debug/NASCAR-Rumble-Burik-Lite-0.1.0-arm64-debug.apk
+          echo "APK identity, debug signature, zip alignment, native ABI and JNI exports verified."
 
       - name: Upload ARM64 core and debug APK
         uses: actions/upload-artifact@v4
@@ -121,6 +149,9 @@ jobs:
           name: nascar-rumble-burik-lite-arm64-debug
           path: |
             app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/NASCAR-Rumble-Burik-Lite-0.1.0-arm64-debug.apk
+            app/build/outputs/apk/debug/app-debug.apk.sha256
+            app/build/outputs/apk/debug/BUILD-VERIFICATION.txt
             app/src/main/jniLibs/arm64-v8a/libpcsx_rearmed_libretro.so
             third_party/pcsx_rearmed-upstream/COPYING
             third_party/pcsx_rearmed-upstream/README.md
