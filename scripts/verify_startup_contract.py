@@ -103,6 +103,10 @@ if "if (!nativeHostLoaded || !nativeCoreReady)" not in activity:
     fail("game launch is not blocked when native runtime is unavailable")
 if "if (nativeHostLoaded && nativeCoreReady" not in activity:
     fail("surface/resume callbacks are not gated on native readiness")
+if activity.count("if (nativeHostLoaded && nativeCoreReady)") < 4:
+    fail("native lifecycle calls are not consistently gated on successful core probe")
+if "if (!nativeHostLoaded || !nativeCoreReady) return" not in activity:
+    fail("save/audio native entry points are not gated on native readiness")
 
 jni_methods = (
     "probeCore", "nativeLoadGame", "nativeUnloadGame", "nativeSetButton",
