@@ -216,7 +216,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             setBackgroundColor(bgColor)
         }
         root.addView(label("SETTINGS", 30f, white, true))
-        root.addView(label("PCSX-ReARMed • ARM64\nVideo: Android SurfaceView\nAudio: PCM stereo / AudioTrack\nTiming: libretro FPS pacing\nControls: touch overlay + physical gamepad", 15f, muted, false),
+        root.addView(label("PCSX-ReARMed • ARM32 (armeabi-v7a)\nVideo: Android SurfaceView\nAudio: PCM stereo / AudioTrack\nTiming: libretro FPS pacing\nControls: touch overlay + physical gamepad", 15f, muted, false),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
         root.addView(actionButton("BACK", false) { showHome() },
             LinearLayout.LayoutParams(dp(220), -2).apply { topMargin = dp(24) })
