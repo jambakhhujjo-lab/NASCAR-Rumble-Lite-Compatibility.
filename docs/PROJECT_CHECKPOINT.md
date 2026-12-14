@@ -1,6 +1,6 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (Run #25 built lifecycle-guarded source and passed static checks; run #26 validates latest checker)
+Last updated: 2026-12-14 (Run #25 audited; run #26 hit Maven Central 429 and failed-job-only retry queued)
 
 ## 1. Project boundary and rules
 
@@ -126,9 +126,11 @@ Run #25, ID 49311195771:
 
 Run #26, ID 49311231485:
 - Automatically triggered by latest checker update e63631f.
-- This is the authoritative run for current source plus current static checker.
-- At last inspection, ARMv7 core checks passed and Gradle APK build was in progress.
-- Run #26 has not yet produced a completed artifact at this checkpoint.
+- ARMv7 core build and ELF checks passed, but Gradle configuration failed while resolving org.jetbrains.kotlin:kotlin-reflect:1.9.23 from Maven Central because the server returned HTTP 429 Too Many Requests.
+- This is a dependency-repository rate-limit failure before Kotlin compilation, not a source compilation error.
+- The latest checker assertions were also compared against current source through GitHub: 6 native-ready lifecycle gates were found (minimum 4 required), and 5 combined not-ready guards were found. Host load is inside onCreate and core load follows host load.
+- Only the failed build job was queued for retry. The corrected workflow contains no emulator job, so no emulator was repeated.
+- Retry status: queued at last inspection. No artifact from run #26 has been produced yet.
 
 ## 7. Evidence separation
 
