@@ -179,7 +179,7 @@ jobs:
   runtime-smoke:
     name: ARM32 APK startup smoke test on Android 13
     needs: build-core
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     steps:
       - name: Download verified ARM32 APK
         uses: actions/download-artifact@v4
