@@ -46,6 +46,7 @@ No unrelated gameplay or UI feature development. The main repository is read-onl
 - Launcher background decode uses RGB_565 to reduce bitmap memory.
 - Native audio pull fills the reusable Kotlin PCM buffer directly, avoiding a temporary native vector allocation and copy.
 - PCSX-ReARMed is built for ARMv7 NEON.
+- JNI host loading now happens inside Activity onCreate under error handling, rather than in a static initializer. A host/core load failure is displayed on the launcher; game launch and native callbacks are gated on successful native readiness.
 - CI checks APK metadata, signature, ZIP alignment/integrity, JNI/core symbols, ELF32/ARM architecture, ABI packaging path, checksums, and a source-level install/startup contract. No emulator job is used.
 
 ## Latest verified artifact status
@@ -60,7 +61,7 @@ No unrelated gameplay or UI feature development. The main repository is read-onl
 
 ## Runtime validation status
 
-**Physical-device runtime is not yet verified.** Run #20's emulator job failed before the emulator booted because the GitHub-hosted Linux runner did not provide hardware acceleration. No install, startup, JNI runtime, game load, audio, controls, or gameplay test ran in that job. This is a CI environment failure, not evidence of an app crash or successful launch.
+**Physical-device runtime is not yet verified.** Run #20's emulator job failed before the emulator booted because the GitHub-hosted Linux runner did not provide hardware acceleration. No install, startup, JNI runtime, game load, audio, controls, or gameplay test ran in that job. This is a CI environment failure, not evidence of an app crash or successful launch. A source-level fix now catches JNI host-load failures inside onCreate so the launcher can report the error instead of failing during class initialization; this fix still needs CI build/static verification and physical runtime testing.
 
 Paid cloud/device testing is explicitly out of scope. The project will use free source/static checks and a physical handset test only if the device becomes available without cost.
 
@@ -73,6 +74,6 @@ A successful Gradle build proves compilation and packaging only. Before any hand
 4. Required JNI/core symbols and native dependencies.
 5. File size and SHA-256 checksum.
 6. Installation and startup on an ARM32-capable physical target.
-7. Game load and actual gameplay, graphics, audio, touch/controller input, save/load, lifecycle, memory pressure, and longer-session stability.
+7. For the current milestone, prioritize install, first launch, and native host/core load. Gameplay, graphics, audio, input, save/load, and long-session testing are deferred.
 
 Do not describe the APK as fully compatible or hand it over as runtime-tested until the relevant device tests have actually passed. A successful build or static audit is not proof that it installs or runs on the Infinix Smart 8.
