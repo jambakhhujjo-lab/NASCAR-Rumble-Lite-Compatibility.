@@ -130,7 +130,7 @@ Run #26, ID 49311231485:
 - This is a dependency-repository rate-limit failure before Kotlin compilation, not a source compilation error.
 - The latest checker assertions were also compared against current source through GitHub: 6 native-ready lifecycle gates were found (minimum 4 required), and 5 combined not-ready guards were found. Host load is inside onCreate and core load follows host load.
 - Only the failed build job was queued for retry. The corrected workflow contains no emulator job, so no emulator was repeated.
-- Retry status: queued at last inspection. No artifact from run #26 has been produced yet.
+- Retry status: in progress at last inspection; job has restarted at dependency installation. No artifact from run #26 has been produced yet.
 
 ## 7. Evidence separation
 
