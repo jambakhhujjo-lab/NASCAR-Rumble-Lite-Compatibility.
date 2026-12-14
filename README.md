@@ -1,4 +1,4 @@
-# NASCAR Rumble Lite Compatibility
+# NASCAR Rumble Burik Lite Compatibility
 
 > **LOW-END DEVICE COMPATIBILITY EXPERIMENT**
 >
