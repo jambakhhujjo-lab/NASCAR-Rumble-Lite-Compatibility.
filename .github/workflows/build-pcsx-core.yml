@@ -3,8 +3,6 @@ name: Burik Lite ARM64 compatibility build
 on:
   push:
     branches: [compat/smart8-x6525-4gb-baseline]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -112,7 +110,7 @@ jobs:
           unzip -p "$APK" lib/arm64-v8a/libnara_libretro_host.so > /tmp/host-from-apk.so
           readelf -h /tmp/core-from-apk.so | grep 'Machine:.*AArch64'
           readelf -h /tmp/host-from-apk.so | grep 'Machine:.*AArch64'
-          for symbol in Java_com_nascar_rumble_MainActivity_probeCore Java_com_nascar_rumble_MainActivity_nativeLoadGame Java_com_nascar_rumble_MainActivity_nativeUnloadGame Java_com_nascar_rumble_MainActivity_nativeSetButton Java_com_nascar_rumble_MainActivity_nativeSetSurface Java_com_nascar_rumble_MainActivity_nativeStartLoop Java_com_nascar_rumble_MainActivity_nativeStopLoop Java_com_nascar_rumble_MainActivity_nativeGetAudioSampleRate Java_com_nascar_rumble_MainActivity_nativePullAudio; do
+          for symbol in Java_com_nascar_rumble_MainActivity_probeCore Java_com_nascar_rumble_MainActivity_nativeLoadGame Java_com_nascar_rumble_MainActivity_nativeUnloadGame Java_com_nascar_rumble_MainActivity_nativeSetButton Java_com_nascar_rumble_MainActivity_nativeSetSurface Java_com_nascar_rumble_MainActivity_nativeStartLoop Java_com_nascar_rumble_MainActivity_nativeStopLoop Java_com_nascar_rumble_MainActivity_nativeGetAudioSampleRate Java_com_nascar_rumble_MainActivity_nativePullAudio Java_com_nascar_rumble_MainActivity_nativeSaveState Java_com_nascar_rumble_MainActivity_nativeLoadState; do
             readelf -Ws /tmp/host-from-apk.so | awk -v sym="$symbol" '$4 == "FUNC" && $5 == "GLOBAL" && $6 == "DEFAULT" && $7 != "UND" && $8 == sym { found=1 } END { exit !found }'
           done
           echo "APK contains ARM64 core, ARM64 JNI host and all required JNI entry points."
