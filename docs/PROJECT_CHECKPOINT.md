@@ -1,6 +1,6 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (JNI host load moved into guarded Activity startup; CI static contract updated; runs #21-#24 in progress)
+Last updated: 2026-12-14 (Run #24 built guarded host-load fix and passed static checks; run #26 validates latest source/checker)
 
 ## 1. Project boundary and rules
 
@@ -35,7 +35,7 @@ Last updated: 2026-12-14 (JNI host load moved into guarded Activity startup; CI 
 - Run #20 (ID 49294770658) built and uploaded artifact ID 16755490954.
 - Run #20 archive SHA-256: d970a63953ee7cd56d4891b6e5e560ae4cf3d2b5b1a3689f0453129c556a7c65.
 - Run #20 APK SHA-256: 4301d0c4014706221d896d1e33c17fba9b6d6582e01e4d91d1f0394391efda27.
-- Independent audit passed ZIP integrity, APK package/version/SDK metadata, debug v2 signature, ABI path, ELF32/ARM host and core, native dependency allowlists, and JNI/core exports.
+- Run #20 independent audit passed ZIP integrity, APK package/version/SDK metadata, debug v2 signature, ABI path, ELF32/ARM host and core, native dependency allowlists, and JNI/core exports.
 - Run #20 emulator job failed before boot due missing hardware acceleration. No install/startup test ran. Do not rerun that emulator job.
 
 ## 4. Source audit: startup blocker and fix
@@ -51,11 +51,12 @@ Fix committed:
 - Host failure now produces NATIVE_HOST_LOAD_FAILED in the launcher status.
 - Core load/probe failure produces CORE_LOAD_FAILED in the launcher status.
 - Game launch is blocked unless both host and core are ready.
-- Surface, audio, input, pause/resume, save, and unload native calls are gated so the launcher can remain open if native loading fails.
-- This is a defensive startup behavior fix. It does not prove that the native libraries will load successfully on X6525.
+- Surface, audio, input, pause/resume, save, and unload native calls are gated on successful core readiness so the launcher can remain open if native loading fails.
+- This is defensive startup behavior, not proof that the native libraries will load successfully on X6525.
 
-Source commit:
-- 0286ab434a81ed18c4d60d5ee8f7cacd32b4a215 - move JNI host load into guarded Activity startup and gate native callbacks.
+Commits:
+- 0286ab434a81ed18c4d60d5ee8f7cacd32b4a215 - move JNI host load into guarded Activity startup.
+- b092a6053a193d965473fa58cced5763da8610e8 - gate native lifecycle calls on successful core probe.
 
 ## 5. Free static install/startup contract
 
@@ -64,48 +65,88 @@ Added scripts/verify_startup_contract.py:
 - Verifies namespace, applicationId, minSdk 26, targetSdk 35, and armeabi-v7a-only ABI.
 - Rejects broad storage permissions.
 - Verifies host/core System.loadLibrary calls are inside Activity startup in the expected order.
-- Verifies core probe, launcher initialization, native readiness flags, game-launch gate, JNI declarations, and CMake host target.
+- Verifies core probe, launcher initialization, native readiness flags, game-launch gate, JNI declarations, CMake host target, and native lifecycle readiness guards.
 - Clearly reports this as a source-only static check, not an APK install or runtime test.
 
-The checker was updated after the guarded native-load fix:
-- Commit 8916bab039fc985e582fc6c364154a9a34051111 - initial checker.
-- Commit f399b40902a8a70f1b07928addb22276ab114415 - checker now validates guarded startup and native readiness gating.
+Checker commits:
+- 8916bab039fc985e582fc6c364154a9a34051111 - initial checker.
+- f399b40902a8a70f1b07928addb22276ab114415 - guarded startup assertions.
+- e63631fb5a4ba19a4cecd32f943ebc81dcf0c76c - verify lifecycle calls are gated on successful core readiness.
 
 Workflow:
-- Commit e01bf83714169b511eb1c62c675bb54b4895116c removes the unsupported Android x86_64 emulator job and adds the static startup contract step.
+- Commit e01bf83714169b511eb1c62c675bb54b4895116c removes unsupported Android x86_64 emulator job and adds static startup contract.
 - Workflow now performs ARM32 core build, APK build, static startup contract, APK metadata/signature/alignment/ELF/JNI checks, and artifact upload only.
-- No emulator job is present in the corrected workflow. No paid services used.
+- No emulator job in corrected workflow. No paid services used.
 
-## 6. Current CI runs
+## 6. CI status and artifact audit
 
-- Run #21, ID 49309715793: automatically triggered by the first script commit before the workflow was corrected. It uses the old workflow definition, so it may still reach the unsupported emulator job after build. It was not manually rerun.
-- Run #22, ID 49309753479: automatically triggered by corrected workflow commit e01bf83. Job list contains only build-core; no emulator job. At last inspection, ARMv7 core checks passed and Gradle APK build was still running.
-- Run #23, ID 49310639422: automatically triggered by the MainActivity native-load fix commit. It uses the then-current checker revision and may fail the stale checker assertion because the checker update was committed immediately afterward. Treat as superseded by run #24.
-- Run #24, ID 49310765796: automatically triggered by updated static checker commit f399b40. This is the authoritative CI run for the native-load fix plus updated startup contract. At last inspection, ARMv7 core checks passed and Gradle APK build was still running.
-- No new artifact from runs #21-#24 has been independently audited yet.
+Run #21, ID 49309715793:
+- Automatically triggered by initial script commit before workflow correction.
+- Build-core succeeded and uploaded artifact; old emulator smoke job was still running at last check.
+- Not manually rerun. Ignore emulator result for app compatibility.
+
+Run #22, ID 49309753479:
+- Corrected workflow, no emulator job.
+- Build, startup contract, APK static checks, and artifact upload all succeeded.
+- This run predates the JNI host-load source fix.
+
+Run #23, ID 49310639422:
+- Build succeeded.
+- Startup checker failed because this run captured the earlier checker assertion that still required JNI host load in the class initializer.
+- This is an obsolete test expectation, not a Kotlin compile or APK build failure. Checker was corrected in commit f399b40.
+
+Run #24, ID 49310765796:
+- Built source commit f399b40902a8a70f1b07928addb22276ab114415, including guarded host loading in onCreate.
+- ARMv7 core build, Gradle APK build, updated startup contract, APK static verification, and artifact upload all succeeded.
+- Artifact ID: 16765040218.
+- Artifact archive SHA-256: 963a3a6420aafb6c204dd69504fdc090e0002bd74fc59f34176e9925682a13b6.
+- Independent archive ZIP integrity passed; archive digest matched GitHub artifact digest.
+- APK size: 3,341,683 bytes.
+- APK SHA-256: 6d7119313fe3712e1b3c4b739c6ff8f5fe0c816826b5fe69d4a2d36568fe39c2.
+- Duplicate APK filenames in artifact were byte-identical; embedded checksum matched.
+- Package com.nascar.rumble.buriklite; version 0.1.0 (1); minSdk 26; targetSdk 35.
+- Debug RSA 2048 signature; APK Signature Scheme v2 verified by CI. ZIP integrity passed.
+- Only ABI payload is armeabi-v7a.
+- Independently extracted host and core are ELF32/ARM EABI5.
+- Host dependencies: liblog.so, libandroid.so, libdl.so, libm.so, libc.so.
+- Core dependencies: libm.so, libdl.so, libc.so.
+- All expected JNI host exports and libretro core exports found independently.
+- This is static artifact evidence only; no APK install, Activity launch, or physical dynamic linker test occurred.
+
+Run #25, ID 49311195771:
+- Automatically triggered by follow-up native lifecycle gating commit b092a60.
+- At last inspection, ARMv7 core checks passed and Gradle APK build was in progress.
+- Uses the prior checker revision.
+
+Run #26, ID 49311231485:
+- Automatically triggered by latest checker update e63631f.
+- This is the authoritative run for current source plus current static checker.
+- At last inspection, ARMv7 core checks passed and Gradle APK build was in progress.
+- No completed artifact from #25 or #26 independently audited yet.
 
 ## 7. Evidence separation
 
 **Passed:**
 - Run #20 build and independent static APK audit.
-- Static source inspection of manifest, launcher Activity, JNI host/core load sequence, and native packaging.
-- Corrected workflow structure confirmed to have no emulator job in run #22.
+- Run #22 corrected workflow build/static verification.
+- Run #24 build, current guarded-host-load source, static startup contract, APK static verification, artifact upload, and independent artifact audit.
+- Source inspection confirms native host load now happens inside onCreate and failures are caught for launcher display.
 
-**Pending:**
-- Run #24 Gradle build.
-- Run #24 startup contract script.
-- Run #24 APK static verification and artifact upload.
-- Independent audit of the new artifact if upload succeeds.
-- Physical X6525 install, Activity launch, and actual dynamic linker/native load.
+**Not yet proven:**
+- Current final source commit b092a60 plus latest checker e63631f passing together in run #26.
+- Actual APK installation on X6525.
+- Whether Android 13 Go accepts and launches this APK.
+- Whether the physical Android ARM32 dynamic linker loads the JNI host and PCSX core successfully.
+- Whether the launcher survives first launch on target hardware.
 
-A successful build or static contract does not prove physical install/startup. Do not call the APK device-tested or final runtime-ready.
+Do not call the APK device-tested or final runtime-ready. Build/static success is not physical install/startup proof.
 
 ## 8. Next actions
 
-1. Monitor run #24, the authoritative run for the current native-load fix and checker.
-2. If build/static checks pass, download and independently inspect the artifact and checksum.
-3. If any check fails, inspect the exact failing step and make only a bounded install/startup/native-load correction.
-4. Defer physical-device testing until it can be done at no cost and without making the friend an uncontrolled beta tester.
+1. Monitor run #26, authoritative for latest source and checker.
+2. If it passes, download and independently inspect the resulting APK and checksum.
+3. If a check fails, inspect exact logs and make only a bounded install/startup/native-load correction.
+4. Defer physical-device testing until available at no cost and without making the friend an uncontrolled beta tester.
 
 ## Operating rule
 
