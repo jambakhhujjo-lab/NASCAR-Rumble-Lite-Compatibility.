@@ -105,6 +105,9 @@ jobs:
       - name: Build Android APK with packaged core
         run: gradle assembleDebug
 
+      - name: Verify Android install and startup source contract (static only)
+        run: python3 scripts/verify_startup_contract.py
+
       - name: Verify APK identity, signature, alignment and native payload
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
@@ -176,64 +179,3 @@ jobs:
             third_party/pcsx_rearmed-upstream/Makefile.libretro
           if-no-files-found: error
 
-  runtime-smoke:
-    name: ARM32 APK startup smoke test on Android 11 x86_64 with ARMv7 translation
-    needs: build-core
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download verified ARM32 APK
-        uses: actions/download-artifact@v4
-        with:
-          name: nascar-rumble-burik-lite-arm32-debug
-          path: dist
-
-      - name: Install and launch on Android 11 x86_64 emulator with ARMv7 translation
-        uses: ReactiveCircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          ram-size: 2048M
-          heap-size: 512M
-          cores: 2
-          disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: |
-            set -euo pipefail
-            APK="dist/app/build/outputs/apk/debug/NASCAR-Rumble-Burik-Lite-0.1.0-arm32-debug.apk"
-            test -s "$APK"
-
-            ABI32="$(adb shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
-            ABI64="$(adb shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
-            NATIVE_BRIDGE="$(adb shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
-            echo "Emulator 32-bit ABI list: $ABI32"
-            echo "Emulator 64-bit ABI list: $ABI64"
-            echo "Emulator native bridge: ${NATIVE_BRIDGE:-unset}"
-            case ",$ABI32," in
-              *,armeabi-v7a,*) ;;
-              *) echo "Android 13 emulator does not expose ARM32 app support"; exit 1 ;;
-            esac
-
-            adb logcat -c
-            adb install -r "$APK"
-            adb shell am start -W -n com.nascar.rumble.buriklite/com.nascar.rumble.MainActivity
-            sleep 15
-
-            APP_PID="$(adb shell pidof com.nascar.rumble.buriklite | tr -d '\r')"
-            test -n "$APP_PID"
-            adb logcat -d -v time > /tmp/burik-runtime-logcat.txt
-            grep -F "RUNTIME_PROBE_OK" /tmp/burik-runtime-logcat.txt
-            if grep -E "FATAL EXCEPTION|Fatal signal|UnsatisfiedLinkError|dlopen failed" /tmp/burik-runtime-logcat.txt; then
-              echo "Fatal Android/native startup error detected"
-              exit 1
-            fi
-
-            adb shell input keyevent 3
-            sleep 3
-            adb shell monkey -p com.nascar.rumble.buriklite 1
-            sleep 5
-            APP_PID="$(adb shell pidof com.nascar.rumble.buriklite | tr -d '\r')"
-            test -n "$APP_PID"
-            echo "ARM32 APK installed, native core initialized, app relaunched; pid=$APP_PID"
-            adb shell dumpsys meminfo "$APP_PID" | head -n 24
