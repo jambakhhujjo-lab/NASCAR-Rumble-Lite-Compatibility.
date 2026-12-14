@@ -1,117 +1,112 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (Run #20 artifact audited; free install/startup static contract added; unsupported emulator job removed)
+Last updated: 2026-12-14 (JNI host load moved into guarded Activity startup; CI static contract updated; runs #21-#24 in progress)
 
-## 1. Project boundary
+## 1. Project boundary and rules
 
-- Independent repository: jambakhhujjo-lab/nascar-rumble-burik-lite-compatibility
-- Working branch: compat/smart8-x6525-4gb-baseline
-- This checkpoint applies only to NASCAR Rumble Burik Lite.
-- Main NASCAR Rumble repository is not opened or modified in this workstream.
-- No PR, merge, cherry-pick, or synchronization to the main repository.
-- Scope narrowed per user direction: installability, launcher Activity registration, ARM32 native packaging/load path, and app startup. Do not investigate unrelated controller mapping/gameplay/audio unless evidence shows it blocks installation or startup.
-- 100% free: no paid cloud/device service, no billing setup, no paid testing suggestion, and no emulator reruns without hardware acceleration.
-- The friend's handset is not to be used as an uncontrolled beta-test device.
+- Repository: jambakhhujjo-lab/nascar-rumble-burik-lite-compatibility
+- Branch: compat/smart8-x6525-4gb-baseline
+- Target: Infinix Smart 8 Indonesia, model X6525; reported 4 GB RAM / 128 GB; Unisoc T606, Mali-G57 MP1; Android 13 Go / XOS 13.
+- ABI fixed: 32-bit ARM armeabi-v7a only.
+- Scope is narrowly focused on APK installability, launcher Activity registration, ARM32 native packaging/loading, and first startup.
+- Do not investigate mapping/gameplay/audio unless evidence shows a direct install/startup blocker.
+- 100% free. No paid cloud/device service, no billing, and no emulator reruns without hardware acceleration.
+- Do not use the friend's phone as an uncontrolled beta-test device.
+- Main NASCAR Rumble repository remains untouched. No PR, merge, cherry-pick, or sync back.
 
-## 2. Target profile and fixed compatibility decision
+## 2. Source/build baseline
 
-- Target: Infinix Smart 8 Indonesia, model X6525.
-- Reported configuration: 4 GB RAM / 128 GB storage.
-- SoC: Unisoc T606; GPU: Mali-G57 MP1.
-- OS profile: Android 13 Go / XOS 13.
-- ABI decision is fixed: **32-bit ARM armeabi-v7a only**.
-- Do not reopen the ABI choice or add ARM64/x86 as target ABI.
-
-## 3. Source and build configuration
-
-- Read-only source baseline: jambakhhujjo-lab/NASCAR-Rumble-Android, imported branch feature/touch-controls-editor, source commit 56c9e76c7d02f65c686df1a7de28b5fa80c6933d.
-- Android namespace: com.nascar.rumble (JNI compatibility).
-- Application ID: com.nascar.rumble.buriklite.
+- Imported source baseline: main repo branch feature/touch-controls-editor at commit 56c9e76c7d02f65c686df1a7de28b5fa80c6933d (read-only provenance).
+- Namespace com.nascar.rumble; application ID com.nascar.rumble.buriklite.
 - AGP 8.7.3; Kotlin 2.0.21; Gradle 8.9; JDK 17.
 - compileSdk 35; minSdk 26; targetSdk 35.
 - Native ABI filter: armeabi-v7a only.
 - JNI host: libnara_libretro_host.so.
-- PCSX-ReARMed core: libpcsx_rearmed_libretro.so, upstream pinned commit 739260736b4d6ab22921ffd2391762476199c434, built for ARMv7 NEON.
+- Core: libpcsx_rearmed_libretro.so, PCSX-ReARMed pinned at 739260736b4d6ab22921ffd2391762476199c434, ARMv7 NEON.
 - Both native libraries must be ELF32/ARM and packaged under lib/armeabi-v7a/.
 
-## 4. Completed implementation and audit
+## 3. Previously completed work and artifact evidence
 
-1. Isolated compatibility repository and branch established. Main repo remains untouched.
-2. Minimal launcher, touch overlay, JNI host, and native session imported.
-3. Launcher background decode changed to RGB_565.
-4. Launcher icon changed to NASCAR Rumble PS1 cover.
-5. Native audio pull optimized to fill reusable Kotlin PCM buffer directly. Audio runtime is not part of current install/startup scope.
-6. ARM32 migration completed in Gradle, NDK build, packaging, and ELF checks.
-7. Run #20 artifact independently downloaded and audited:
-   - Run ID 49294770658; artifact ID 16755490954.
-   - Archive SHA-256: d970a63953ee7cd56d4891b6e5e560ae4cf3d2b5b1a3689f0453129c556a7c65.
-   - APK SHA-256: 4301d0c4014706221d896d1e33c17fba9b6d6582e01e4d91d1f0394391efda27.
-   - APK package com.nascar.rumble.buriklite, version 0.1.0 (1), minSdk 26, targetSdk 35.
-   - Debug signature v2 verified; APK ZIP and alignment checks passed.
-   - APK contains only armeabi-v7a; host and core independently verified as ELF32/ARM EABI5; native dependencies and JNI/core exports passed static inspection.
-8. Source audit:
-   - Manifest has exported .MainActivity with MAIN/LAUNCHER filter and landscape orientation.
-   - No broad storage permission is requested; game selection uses Storage Access Framework.
-   - JNI host is loaded from the MainActivity companion initializer before onCreate. If this load fails, a try/catch inside onCreate cannot catch that initializer failure.
-   - Core load and probeCore happen in onCreate inside a try/catch and display CORE_LOAD_FAILED on failure.
-   - This is static source understanding only, not proof of successful linker/runtime behavior.
+- Independent compatibility repository/branch and minimal app subset established.
+- Launcher background decode uses RGB_565.
+- App icon uses NASCAR Rumble PS1 cover.
+- Native audio pull allocation/copy optimization exists, but audio is outside the current milestone.
+- ARM32 migration is complete in Gradle, NDK core build, packaging, and ELF verification.
+- Run #20 (ID 49294770658) built and uploaded artifact ID 16755490954.
+- Run #20 archive SHA-256: d970a63953ee7cd56d4891b6e5e560ae4cf3d2b5b1a3689f0453129c556a7c65.
+- Run #20 APK SHA-256: 4301d0c4014706221d896d1e33c17fba9b6d6582e01e4d91d1f0394391efda27.
+- Independent audit passed ZIP integrity, APK package/version/SDK metadata, debug v2 signature, ABI path, ELF32/ARM host and core, native dependency allowlists, and JNI/core exports.
+- Run #20 emulator job failed before boot due missing hardware acceleration. No install/startup test ran. Do not rerun that emulator job.
 
-## 5. Latest CI status and change just made
+## 4. Source audit: startup blocker and fix
 
-Run #20:
-- Build-core, APK build, static artifact verification, and artifact upload succeeded.
-- Emulator runtime job failed before boot because the GitHub-hosted Linux runner lacked hardware acceleration. No install, launch, native runtime, or relaunch test ran.
-- Do not repeat this emulator job or describe it as an app failure/success.
+Finding:
+- MainActivity previously loaded nara_libretro_host in the companion object initializer.
+- If Android's dynamic linker failed to load the JNI host, class initialization could fail before onCreate. The existing try/catch in onCreate could not catch this failure, and the app could exit before showing its launcher/error state.
 
-New free static startup check:
-- Added scripts/verify_startup_contract.py.
-- Checks manifest XML, MAIN/LAUNCHER Activity, exported flag, package ID, namespace, SDK levels, ARM32-only Gradle ABI, no broad storage permission, host/core System.loadLibrary calls, startup core probe, launcher initialization, JNI declarations, and CMake host target.
-- Output explicitly labels itself STATIC_STARTUP_CONTRACT_OK and states that no APK install, ARM32 execution, or device startup was tested.
-- This check does not replace a real install or runtime test.
+Fix committed:
+- Moved System.loadLibrary("nara_libretro_host") into onCreate, inside the existing try/catch path.
+- Host load success is tracked with nativeHostLoaded.
+- PCSX core probe success is tracked with nativeCoreReady, requiring the RUNTIME_PROBE_OK result.
+- Host failure now produces NATIVE_HOST_LOAD_FAILED in the launcher status.
+- Core load/probe failure produces CORE_LOAD_FAILED in the launcher status.
+- Game launch is blocked unless both host and core are ready.
+- Surface, audio, input, pause/resume, save, and unload native calls are gated so the launcher can remain open if native loading fails.
+- This is a defensive startup behavior fix. It does not prove that the native libraries will load successfully on X6525.
 
-CI workflow change:
-- Added the static startup-contract check after APK compilation.
-- Removed the Android x86_64 emulator runtime-smoke job. The previous runner could not boot without hardware acceleration, and x86 translation was not acceptable proof of physical ARM32 compatibility.
-- Workflow now focuses on ARM32 core build, APK build, source contract, static APK/native checks, and artifact upload.
-- No paid service is used or required.
+Source commit:
+- 0286ab434a81ed18c4d60d5ee8f7cacd32b4a215 - move JNI host load into guarded Activity startup and gate native callbacks.
 
-Commits:
-- 8916bab039fc985e582fc6c364154a9a34051111 - add static startup/install contract script.
-- e01bf83714169b511eb1c62c675bb54b4895116c - remove unsupported emulator job and add startup-contract step.
+## 5. Free static install/startup contract
 
-CI note:
-- Commit 8916bab automatically triggered run #21 while the previous workflow definition still contained the emulator job. This was an automatic push trigger, not a manual rerun. The workflow was then corrected in commit e01bf83. Check the run status, but do not manually rerun its emulator job.
+Added scripts/verify_startup_contract.py:
+- Parses AndroidManifest.xml and verifies .MainActivity has MAIN/LAUNCHER and exported=true.
+- Verifies namespace, applicationId, minSdk 26, targetSdk 35, and armeabi-v7a-only ABI.
+- Rejects broad storage permissions.
+- Verifies host/core System.loadLibrary calls are inside Activity startup in the expected order.
+- Verifies core probe, launcher initialization, native readiness flags, game-launch gate, JNI declarations, and CMake host target.
+- Clearly reports this as a source-only static check, not an APK install or runtime test.
 
-## 6. Evidence status
+The checker was updated after the guarded native-load fix:
+- Commit 8916bab039fc985e582fc6c364154a9a34051111 - initial checker.
+- Commit f399b40902a8a70f1b07928addb22276ab114415 - checker now validates guarded startup and native readiness gating.
 
-**Passed (build/static evidence):**
-- Run #20 compiled the ARM32 core and APK.
-- APK metadata, ZIP integrity/alignment, signature, checksum, ELF architecture, native dependencies, JNI exports, and core exports passed independent/static verification.
-- Source inspection confirms the launcher Activity and native load/probe call sequence.
-- A deterministic source-level startup contract check has been added to CI.
+Workflow:
+- Commit e01bf83714169b511eb1c62c675bb54b4895116c removes the unsupported Android x86_64 emulator job and adds the static startup contract step.
+- Workflow now performs ARM32 core build, APK build, static startup contract, APK metadata/signature/alignment/ELF/JNI checks, and artifact upload only.
+- No emulator job is present in the corrected workflow. No paid services used.
 
-**Not yet proven:**
-- Actual APK installation on X6525.
-- Whether Android 13 Go on the target accepts and launches this exact APK.
-- Whether Android's ARM32 dynamic linker loads the JNI host and PCSX core successfully on the physical device.
-- Whether the Activity survives first launch on the target.
+## 6. Current CI runs
 
-No claim of physical install/startup success is allowed until such a test actually occurs. No final runtime-tested APK handoff yet.
+- Run #21, ID 49309715793: automatically triggered by the first script commit before the workflow was corrected. It uses the old workflow definition, so it may still reach the unsupported emulator job after build. It was not manually rerun.
+- Run #22, ID 49309753479: automatically triggered by corrected workflow commit e01bf83. Job list contains only build-core; no emulator job. At last inspection, ARMv7 core checks passed and Gradle APK build was still running.
+- Run #23, ID 49310639422: automatically triggered by the MainActivity native-load fix commit. It uses the then-current checker revision and may fail the stale checker assertion because the checker update was committed immediately afterward. Treat as superseded by run #24.
+- Run #24, ID 49310765796: automatically triggered by updated static checker commit f399b40. This is the authoritative CI run for the native-load fix plus updated startup contract. At last inspection, ARMv7 core checks passed and Gradle APK build was still running.
+- No new artifact from runs #21-#24 has been independently audited yet.
 
-## 7. Next actions
+## 7. Evidence separation
 
-1. Check automatic run #21 and then the first run using the corrected workflow. Do not manually rerun the old emulator job.
-2. Confirm the new static startup-contract step passes in CI.
-3. Inspect the newly produced APK independently: package, min/target SDK, signature, ABI paths, ELF32/ARM, dependencies, JNI/core exports, ZIP integrity, checksum.
-4. Keep source changes limited to defects directly affecting installability, launcher Activity registration, native library packaging/loading, or startup.
-5. Physical X6525 install/startup/native-load testing is deferred until it can be done at no cost and without treating the friend as a beta tester.
+**Passed:**
+- Run #20 build and independent static APK audit.
+- Static source inspection of manifest, launcher Activity, JNI host/core load sequence, and native packaging.
+- Corrected workflow structure confirmed to have no emulator job in run #22.
 
-## Operating rules
+**Pending:**
+- Run #24 Gradle build.
+- Run #24 startup contract script.
+- Run #24 APK static verification and artifact upload.
+- Independent audit of the new artifact if upload succeeds.
+- Physical X6525 install, Activity launch, and actual dynamic linker/native load.
 
-- 100% free. No Google Cloud billing, paid device labs, or paid service.
-- Do not rerun emulator CI without hardware acceleration.
-- Do not broaden into gameplay/control mapping/audio investigations absent a startup blocker.
-- Keep armeabi-v7a only.
-- Do not touch the main NASCAR Rumble repository or create PR/merge/cherry-pick/sync changes to it.
-- Update this checkpoint and Issue #1 after every meaningful change/result.
-- Build success and static audit are not physical runtime proof.
+A successful build or static contract does not prove physical install/startup. Do not call the APK device-tested or final runtime-ready.
+
+## 8. Next actions
+
+1. Monitor run #24, the authoritative run for the current native-load fix and checker.
+2. If build/static checks pass, download and independently inspect the artifact and checksum.
+3. If any check fails, inspect the exact failing step and make only a bounded install/startup/native-load correction.
+4. Defer physical-device testing until it can be done at no cost and without making the friend an uncontrolled beta tester.
+
+## Operating rule
+
+Work only in this compatibility repository and branch. Keep ABI armeabi-v7a only. 100% free. No unsupported emulator reruns. No unrelated gameplay/mapping/audio investigations. Update this checkpoint and Issue #1 after each meaningful result. Build/static success is not physical runtime proof.
