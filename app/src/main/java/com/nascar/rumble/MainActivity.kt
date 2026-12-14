@@ -187,7 +187,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         actions.addView(actionButton("START GAME", true) { testSelectedGame() })
         actions.addView(actionButton("GAME LIBRARY", false) { openGamePicker() })
         actions.addView(actionButton("SETTINGS", false) { showSettings() })
-        actions.addView(label("BUILD 0.4.0 • GAMEPLAY FRONTEND", 10f, muted, false).apply { gravity = Gravity.CENTER },
+        actions.addView(label("BUILD 0.1.0 • GAMEPLAY FRONTEND", 10f, muted, false).apply { gravity = Gravity.CENTER },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
         content.addView(hero, LinearLayout.LayoutParams(0, -1, 1.25f))
         content.addView(actions, LinearLayout.LayoutParams(0, -1, 0.75f))

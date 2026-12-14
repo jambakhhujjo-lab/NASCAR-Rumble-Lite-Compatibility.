@@ -3,6 +3,13 @@ name: Burik Lite ARM64 compatibility build
 on:
   push:
     branches: [compat/smart8-x6525-4gb-baseline]
+    paths:
+      - '.github/workflows/**'
+      - 'app/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'scripts/**'
   workflow_dispatch:
 
 permissions:
@@ -125,6 +132,17 @@ jobs:
           readelf -h /tmp/core-from-apk.so | grep 'Machine:.*AArch64'
           readelf -h /tmp/host-from-apk.so | grep 'Class:.*ELF64'
           readelf -h /tmp/host-from-apk.so | grep 'Machine:.*AArch64'
+          HOST_NEEDED="$(readelf -d /tmp/host-from-apk.so | sed -n 's/.*Shared library: \[\(.*\)\].*/\1/p' | sort -u)"
+          printf '%s\n' "$HOST_NEEDED"
+          for dependency in $HOST_NEEDED; do
+            case "$dependency" in
+              libc.so|libm.so|libdl.so|liblog.so|libandroid.so) ;;
+              *) echo "Unexpected JNI host dependency: $dependency"; exit 1 ;;
+            esac
+          done
+          for dependency in libc.so libm.so libdl.so liblog.so libandroid.so; do
+            printf '%s\n' "$HOST_NEEDED" | grep -Fxq "$dependency"
+          done
           for symbol in Java_com_nascar_rumble_MainActivity_probeCore Java_com_nascar_rumble_MainActivity_nativeLoadGame Java_com_nascar_rumble_MainActivity_nativeUnloadGame Java_com_nascar_rumble_MainActivity_nativeSetButton Java_com_nascar_rumble_MainActivity_nativeSetSurface Java_com_nascar_rumble_MainActivity_nativeStartLoop Java_com_nascar_rumble_MainActivity_nativeStopLoop Java_com_nascar_rumble_MainActivity_nativeGetAudioSampleRate Java_com_nascar_rumble_MainActivity_nativePullAudio Java_com_nascar_rumble_MainActivity_nativeSaveState Java_com_nascar_rumble_MainActivity_nativeLoadState; do
             readelf -Ws /tmp/host-from-apk.so | awk -v sym="$symbol" '$4 == "FUNC" && $5 == "GLOBAL" && $6 == "DEFAULT" && $7 != "UND" && $8 == sym { found=1 } END { exit !found }'
           done

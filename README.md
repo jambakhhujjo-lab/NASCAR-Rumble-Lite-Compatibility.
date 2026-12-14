@@ -41,7 +41,8 @@ The CPU supports ARMv8-A, but that does not by itself establish the Android user
 - Minimal launcher, touch overlay, controller mapping, JNI host, and native session source imported.
 - ARM64-only native packaging is retained as a **baseline**, not a confirmed match for the target handset.
 - PCSX-ReARMed core is generated during CI and packaged alongside the JNI host.
-- No APK build or real-device compatibility claim has been made yet.
+- First verified debug APK built by GitHub Actions run #4; see `docs/PROJECT_CHECKPOINT.md` for artifact hashes and verification details.
+- No real-device compatibility claim has been made yet.
 
 ## Validation rules
 
