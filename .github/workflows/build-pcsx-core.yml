@@ -1,4 +1,4 @@
-name: Burik Lite ARM64 compatibility build
+name: Burik Lite ARM32 compatibility build
 
 on:
   push:
@@ -48,15 +48,15 @@ jobs:
           mkdir -p app/src/main/assets
           cp third_party/pcsx_rearmed-upstream/COPYING app/src/main/assets/PCSX-REARMED-GPL-2.0.txt
 
-      - name: Build ARM64 libretro shared core
+      - name: Build ARMv7 NEON libretro shared core
         working-directory: third_party/pcsx_rearmed-upstream
         env:
           API: 26
         run: |
           TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          make -f Makefile.libretro -j"$(nproc)" platform=unix \
-            CC="$TOOLCHAIN/aarch64-linux-android${API}-clang" \
-            CXX="$TOOLCHAIN/aarch64-linux-android${API}-clang++" \
+          make -f Makefile.libretro -j"$(nproc)" platform=armv7neon \
+            CC="$TOOLCHAIN/armv7a-linux-androideabi${API}-clang" \
+            CXX="$TOOLCHAIN/armv7a-linux-androideabi${API}-clang++" \
             AS="$TOOLCHAIN/aarch64-linux-android${API}-clang" \
             CC_AS="$TOOLCHAIN/aarch64-linux-android${API}-clang" \
             AR="$TOOLCHAIN/llvm-ar" \
@@ -69,8 +69,8 @@ jobs:
           test -s "$CORE"
           file "$CORE"
           HEADER="$(readelf -h "$CORE")"
-          printf '%s\n' "$HEADER" | grep -q 'Class:.*ELF64'
-          printf '%s\n' "$HEADER" | grep -q 'Machine:.*AArch64'
+          printf '%s\n' "$HEADER" | grep -q 'Class:.*ELF32'
+          printf '%s\n' "$HEADER" | grep -q 'Machine:.*ARM'
           readelf -d "$CORE" | tee /tmp/core-dynamic.txt
           NEEDED="$(sed -n 's/.*Shared library: \[\(.*\)\].*/\1/p' /tmp/core-dynamic.txt | sort -u)"
           printf '%s\n' "$NEEDED"
@@ -90,7 +90,7 @@ jobs:
 
       - name: Package core into Android app
         run: |
-          mkdir -p app/src/main/jniLibs/arm64-v8a
+          mkdir -p app/src/main/jniLibs/armeabi-v7a
           cp third_party/pcsx_rearmed-upstream/pcsx_rearmed_libretro.so app/src/main/jniLibs/arm64-v8a/libpcsx_rearmed_libretro.so
 
       - name: Set up Gradle
@@ -124,7 +124,7 @@ jobs:
           unzip -l "$APK" | grep -E 'res/mipmap-(mdpi|hdpi|xhdpi|xxhdpi|xxxhdpi)-v4/ic_launcher.png'
           unzip -l "$APK" | grep 'lib/arm64-v8a/libnara_libretro_host.so'
           if unzip -Z1 "$APK" | grep -qE '^lib/(armeabi|armeabi-v7a|x86|x86_64)/'; then
-            echo "Unexpected non-ARM64 native library found in baseline APK"; exit 1
+            echo "Unexpected non-ARM32 native library found in baseline APK"; exit 1
           fi
           unzip -p "$APK" lib/arm64-v8a/libpcsx_rearmed_libretro.so > /tmp/core-from-apk.so
           unzip -p "$APK" lib/arm64-v8a/libnara_libretro_host.so > /tmp/host-from-apk.so
@@ -158,7 +158,7 @@ jobs:
             cat /tmp/apk-signature.txt
             cat app/build/outputs/apk/debug/app-debug.apk.sha256
           } > app/build/outputs/apk/debug/BUILD-VERIFICATION.txt
-          cp "$APK" app/build/outputs/apk/debug/NASCAR-Rumble-Burik-Lite-0.1.0-arm64-debug.apk
+          cp "$APK" app/build/outputs/apk/debug/NASCAR-Rumble-Burik-Lite-0.1.0-arm32-debug.apk
           echo "APK identity, debug signature, zip alignment, native ABI and JNI exports verified."
 
       - name: Upload ARM64 core and debug APK
