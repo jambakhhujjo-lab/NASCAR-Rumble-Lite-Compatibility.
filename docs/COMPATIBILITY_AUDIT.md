@@ -41,7 +41,7 @@
 - targetSdk: 35
 - Android namespace: `com.nascar.rumble`
 - Application ID: `com.nascar.rumble.buriklite`
-- Native ABI filter: `arm64-v8a` only
+- Native ABI filter: `armeabi-v7a` only
 
 The namespace is intentionally unchanged because the native host exports JNI symbols for `com.nascar.rumble.MainActivity`. The application ID is separate so Burik Lite can coexist with the main app.
 
@@ -51,7 +51,7 @@ There is no Gradle wrapper in the source baseline. CI installs Gradle 8.9 explic
 
 1. CMake compiles `LibretroHost.cpp` and `LibretroSession.cpp` into `libnara_libretro_host.so`.
 2. CI clones PCSX-ReARMed and checks out pinned commit `739260736b4d6ab22921ffd2391762476199c434`.
-3. CI builds the libretro core with the Android NDK for AArch64.
+3. CI builds the libretro core with the Android NDK for ARMv7-A.
 4. CI packages the core as `lib/arm64-v8a/libpcsx_rearmed_libretro.so`.
 5. The JNI host loads that core at runtime through `dlopen`.
 
@@ -68,7 +68,7 @@ A second ABI cannot be enabled by changing `abiFilters` alone. Both the JNI host
 
 ## Risks and items for the next audit pass
 
-1. **ABI:** The current build is ARM64-only. Public records for X6525 are not sufficient to certify the exact ABI of the tester's handset. Do not claim installation compatibility until the real device is checked or an ARM32 build is prepared and verified.
+1. **ABI:** The current build is ARM32-only. Public records for X6525 are not sufficient to certify the exact ABI of the tester's handset. Do not claim installation compatibility until the real device is checked or an ARM32 build is prepared and verified.
 2. **Launcher icon source:** The icon-generation script downloads an image from an external host. This is an avoidable network dependency and should be made deterministic before relying on repeatable CI.
 3. **Background bitmap memory:** The launcher decodes its background JPG at full source resolution. Inspect source dimensions and measure/limit decoded bitmap size for Android Go devices.
 4. **Video conversion cost:** The native video callback converts pixels one by one into the Android window buffer. FPS and thermal behavior need real-device measurement before optimization.
@@ -77,7 +77,7 @@ A second ABI cannot be enabled by changing `abiFilters` alone. Both the JNI host
 
 ## Current decision
 
-Keep ARM64 as the initial baseline. Do not start an ARM32 port based only on an unverified web claim. The first CI build should be treated as a compile/package validation only, followed by artifact inspection and then real-device installation testing.
+Use ARM32 (`armeabi-v7a`) as the compatibility baseline for the Indonesia retail target family. CI validates compilation and packaging only; real-device installation and runtime testing remain required. The first CI build should be treated as a compile/package validation only, followed by artifact inspection and then real-device installation testing.
 
 
 ## Follow-up runtime review
