@@ -72,9 +72,19 @@ A second ABI cannot be enabled by changing `abiFilters` alone. Both the JNI host
 2. **Launcher icon source:** The icon-generation script downloads an image from an external host. This is an avoidable network dependency and should be made deterministic before relying on repeatable CI.
 3. **Background bitmap memory:** The launcher decodes its background JPG at full source resolution. Inspect source dimensions and measure/limit decoded bitmap size for Android Go devices.
 4. **Video conversion cost:** The native video callback converts pixels one by one into the Android window buffer. FPS and thermal behavior need real-device measurement before optimization.
-5. **Audio path:** The native audio pull allocates a temporary vector on each pull. It is bounded, but allocation overhead should be measured on the target.
-6. **Runtime:** No build, installation, startup, gameplay, memory or thermal test has been performed on the target handset.
+5. **Audio path:** The per-pull temporary native vector was removed in commit `28588fc2f087fef14621582a35449271ed882e68`; device testing is still needed to check for underruns and lifecycle regressions.
+6. **Runtime:** No installation, startup, gameplay, memory or thermal test has been performed on the target handset. CI can validate compilation and packaging only.
 
 ## Current decision
 
 Keep ARM64 as the initial baseline. Do not start an ARM32 port based only on an unverified web claim. The first CI build should be treated as a compile/package validation only, followed by artifact inspection and then real-device installation testing.
+
+
+## Follow-up runtime review
+
+- The audio consumer in `MainActivity.kt` already reuses one `ShortArray(1024)`; the native side now fills that array directly instead of allocating a fresh vector and copying it on every pull.
+- The audio ring buffer is statically bounded to 176,400 stereo samples (approximately 344 KiB at 16-bit PCM), so it is not an unbounded memory-growth path.
+- The video callback's per-pixel conversion remains a CPU-cost candidate, but changing pixel conversion without frame-time measurements could introduce color-format or stride regressions. Keep it unchanged until target profiling.
+- The AudioTrack shutdown path joins the writer thread for 300 ms before releasing the track. Whether blocking writes reliably unblock on the target Android build is not proven by static review; test pause/resume and exit before changing this lifecycle path.
+- The save-state path permits up to 128 MiB of transient native memory. This is a defensive ceiling, not a measured allocation. Record actual `retro_serialize_size()` on device before reducing it.
+- The startup probe calls `retro_init()` and `retro_deinit()` once before the user loads a game. This verifies core initialization but may contribute to launch-time CPU/memory pressure; profile it on X6525 before moving or removing it.
