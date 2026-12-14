@@ -1,105 +1,90 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (native audio pull allocation reduced; CI validation pending)
+Last updated: 2026-12-14 (ARM32 migration committed; GitHub Actions run #12 in progress)
 
-## Fixed project boundaries
+## 1. Project boundary
 
 - Independent repository: `jambakhhujjo-lab/nascar-rumble-burik-lite-compatibility`
 - Working branch: `compat/smart8-x6525-4gb-baseline`
+- This checkpoint applies only to NASCAR Rumble Burik Lite.
 - Main NASCAR Rumble repository is read-only source material.
-- No PR, merge, cherry-pick, or synchronization back to the main repository.
-- Scope is limited to install/package compatibility, ABI/native support, startup, memory pressure, and runtime stability.
+- Do not create a PR, merge, cherry-pick, or synchronize changes back to the main repository.
+- Scope: package/install compatibility, ABI/native support, startup, memory pressure, and runtime stability. No unrelated gameplay or UI feature work.
 
-## Target handset
+## 2. Target profile and compatibility decision
 
-- Infinix Smart 8 Indonesia, reported model X6525.
-- 4 GB RAM / 128 GB storage.
-- Unisoc T606, Mali-G57.
-- Android 13 Go / XOS 13.
-- Exact Android user-space ABI on the tester's handset remains **unverified**.
+- Target: Infinix Smart 8 Indonesia, reported model X6525.
+- Retail configuration reported: 4 GB RAM / 128 GB storage.
+- SoC: Unisoc T606; GPU: Mali-G57.
+- OS profile: Android 13 Go / XOS 13.
+- Project decision: target **32-bit ARM `armeabi-v7a` only** for the Indonesia retail firmware family, based on the user's confirmation that the locally sold variants share the same hardware/firmware basis.
+- This is the selected compatibility target, not proof of successful installation or runtime operation on a physical handset.
 
-## Completed checkpoints
+## 3. Source provenance and isolation
 
-1. **Repository isolation:** completed. Separate repository and compatibility branch exist.
-2. **Target profile:** completed using the reported Indonesian 4/128 GB model. ABI remains an explicit open item.
-3. **Source baseline import:** completed from `NASCAR-Rumble-Android` branch `feature/touch-controls-editor`, source commit `56c9e76c7d02f65c686df1a7de28b5fa80c6933d`.
-4. **Initial native + APK build:** completed. GitHub Actions run #3, commit `5071a45e7168f0bd46b06d83d7dba00906e8d7a8`, conclusion `success`.
-5. **APK package verification:** completed. GitHub Actions run #5, commit `3741213511b88ffe153a11b80453bbbd693e836c`, conclusion `success`. Run #5 includes the additional JNI host dynamic-dependency allowlist check.
-   - Artifact: `nascar-rumble-burik-lite-arm64-debug`
-   - Artifact ID: `16723554621`
-   - Artifact ZIP SHA-256: `07a0b87c256edfd82d28d5f309e0369fd7371f39764e54c2c22680baf1f076f0`
-   - APK size: 4,111,187 bytes
-   - APK SHA-256: `eaf13805afa7647e1dcac8ae20042a892bf9b5f49275e93dc652b9e6de254390`
-   - Package: `com.nascar.rumble.buriklite`
-   - Version: `0.1.0 (1)`
-   - minSdk 26; targetSdk 35
-   - Native payload: `libnara_libretro_host.so` and `libpcsx_rearmed_libretro.so`, both under `arm64-v8a` only.
-   - APK signature verified with Android debug key; this is not a production release signature.
-   - ZIP alignment, package identity, native ELF architecture, JNI exports and required APK contents passed CI checks.
+- Read-only source repository: `jambakhhujjo-lab/NASCAR-Rumble-Android`
+- Imported branch: `feature/touch-controls-editor`
+- Source commit at import: `56c9e76c7d02f65c686df1a7de28b5fa80c6933d`
+- Imported namespace remains `com.nascar.rumble` to preserve JNI symbol names.
+- Burik Lite application ID: `com.nascar.rumble.buriklite`, allowing coexistence with the main app.
+- PCSX-ReARMed source is fetched in CI at pinned commit `739260736b4d6ab22921ffd2391762476199c434`.
 
-6. **RGB_565 launcher decode compile validation:** completed in run #7 after adding the missing Bitmap import. Runtime memory impact remains unmeasured on the target handset.
+## 4. Current build configuration
 
-## Open checkpoints
+- Android Gradle Plugin 8.7.3; Kotlin 2.0.21.
+- CI Gradle 8.9; JDK 17; compileSdk 35; minSdk 26; targetSdk 35.
+- Native ABI filter: `armeabi-v7a` only.
+- JNI host and PCSX-ReARMed core must both be ARM32 and packaged under `lib/armeabi-v7a/`.
+- PCSX core build target: `armv7neon`.
+- Debug APK only; not a production-signed release.
 
-7. **Real device ABI confirmation:** pending. Do not infer 32-bit-only or 64-bit support from the chipset, Go branding, or third-party model listings.
-8. **Installation and first launch on X6525:** pending.
-9. **Game load, video, audio, touch input and save-state runtime checks:** pending.
-10. **RAM pressure, thermal behavior and longer session stability:** pending.
-11. **Release candidate:** blocked until real-device validation is complete.
+## 5. Completed work
 
-## Static review findings / next work
+1. Independent repository and branch established; main repo left untouched.
+2. Minimal Android launcher, touch overlay, controller mapping, JNI host, and native session source imported.
+3. Launcher background decode changed to RGB_565; compile fix for missing Bitmap import included.
+4. Android app icon changed to the NASCAR Rumble PS1 front cover. In-app launcher/library background remains unchanged.
+5. JNI audio pull changed to fill the reusable Kotlin ShortArray directly, removing a temporary native vector allocation and extra copy. Runtime audio behavior remains untested.
+6. Earlier ARM64 debug APK run #9 was downloaded and statically inspected. Its checksums, ZIP integrity, package identity, signature, JNI exports, and ELF64/AArch64 libraries passed. **That ARM64 APK is superseded for the selected ARM32 target and must not be distributed as the Smart 8 compatibility build.**
 
-- The APK is ARM64-only. Do not hand it out as confirmed compatible until the handset ABI is known.
-- The launcher background is decoded as RGB_565. The missing `android.graphics.Bitmap` import found in run #6 was added; run #7 passed Kotlin compilation, APK build, APK verification, and artifact upload. Real-device memory behavior still needs measurement.
-- The launcher icon preparation script downloads the verified PSX Data Center NTSC-U front cover (SLUS-01068) during CI, validates the image, center-fits it to square, and generates Android mipmap icons. This build-time network dependency remains; pinning a local copy is a later reproducibility improvement.
-- UI build label now matches package version 0.1.0 (commit `3741213511b88ffe153a11b80453bbbd693e836c`).
-- CI run #5 passed the JNI host dynamic-dependency allowlist check.
-- A successful build and APK verification do not prove installation or gameplay on the target handset.
+## 6. ARM32 migration and latest CI
 
-## Latest CI status
+The ARM32 migration was committed to this compatibility branch only:
 
-- Run #8: success, run ID `49230444432`, commit `aff1fa490f204e7a2716af879a27a831f5cef949` (launcher cover icon).
-- All 14 build and verification steps passed. The dedicated `Prepare original NASCAR Rumble cover launcher icon` step passed, followed by APK build, APK verification, and artifact upload.
-- Artifact: `nascar-rumble-burik-lite-arm64-debug`, artifact ID `16724699723`, ZIP size `5,210,658` bytes, ZIP SHA-256 `de3edf786217caecc4f37413fe5a76ccffcc8019f274071e029f49743daf8063`.
-- APK: `NASCAR-Rumble-Burik-Lite-0.1.0-arm64-debug.apk`, size `4,110,215` bytes, SHA-256 `ae7184dff732aaf82e600acd95ac23773e97ebfe6301a168cbc2d3f87944575e`.
-- Verified package `com.nascar.rumble.buriklite`, version `0.1.0 (1)`, minSdk 26, targetSdk 35, ARM64-only native payload, and v2 debug signature. APK contains all five generated `mipmap-*-v4/ic_launcher.png` assets. The extracted xxxhdpi icon was visually inspected and is the NASCAR Rumble PS1 front cover.
-- This verifies the icon is packaged in the APK; it does not prove installation, runtime compatibility, or gameplay on the Infinix Smart 8.
+- Gradle ABI filter changed to `armeabi-v7a`.
+- CI core target changed to ARMv7 NEON.
+- NDK compiler target changed to `armv7a-linux-androideabi`.
+- Core and JNI host packaging/verification paths changed to `lib/armeabi-v7a/`.
+- CI ELF checks changed to ELF32 / ARM.
+- Compatibility audit documentation updated for the ARM32 target.
 
-## Latest CI failure review
+Relevant commits:
+- `54e51a3728bfee87cb378a7ad181073ca33028ed` - Gradle ARM32 ABI filter.
+- `e67ff9ac03078d9e95c68651e1042cf432aa6788` - ARM32 CI toolchain and APK verification paths.
+- `37f86155f75e2a288d877f469dfe229d5d50fe16` - audit documentation correction.
 
-- Run #6 failed at `:app:compileDebugKotlin` with `Unresolved reference: Bitmap` in `MainActivity.kt:149`.
-- Native core build and core verification passed; APK build, APK verification, and artifact upload were skipped because Kotlin compilation failed.
-- Root cause: missing `android.graphics.Bitmap` import after introducing `Bitmap.Config.RGB_565`.
-- Follow-up code commit `eaa82265c3c67dd2aa14db13b449044272b17b1b` adds the missing import. Run #7 passed and confirms the compile fix.
+Latest CI:
+- Workflow: Burik Lite ARM32 compatibility build.
+- Run #12, ID `49278577712`.
+- Head commit: `e67ff9ac03078d9e95c68651e1042cf432aa6788`.
+- Last observed status: `in_progress`; no success or artifact is confirmed yet.
 
-## Runtime audit and bounded fix (2026-12-14)
+## 7. Known risks / pending verification
 
-- Static review found that `nativePullAudio()` allocated and zero-initialized a temporary `std::vector<jshort>` on every JNI audio pull, then copied it into the reusable Kotlin PCM buffer. This created avoidable native heap churn on the audio thread.
-- Commit `28588fc2f087fef14621582a35449271ed882e68` changes the pull path to write directly into the caller-provided `ShortArray` through JNI, zero-fill only the requested stereo sample range, and preserve complete left/right frame alignment. The temporary vector and extra array copy are removed.
-- The direct JNI array access is released on the normal return path. Runtime audio quality, underruns, and lifecycle behavior still require device testing.
-- No change was made to the video conversion loop, audio thread shutdown, save-state limit, or ABI while evidence is still insufficient to justify broader changes.
-- CI build and native static verification for this fix are pending.
+- Confirm the CI actually produces both native libraries as ELF32 ARM and packages both under `armeabi-v7a`.
+- Inspect the resulting APK: ZIP integrity, package/version/SDK, signature, SHA-256, native dependencies, JNI exports, and absence of ARM64-only native payload.
+- The CI script still downloads the launcher cover image during build; network availability remains a reproducibility dependency.
+- Launcher bitmap memory, video conversion CPU cost, audio underruns/lifecycle, save-state allocation, and startup probe cost require target-device measurement.
+- No install, first launch, gameplay, audio, memory, thermal, or long-session test has been performed on the physical X6525.
+
+## 8. Next actions
+
+1. Wait for run #12 and inspect its logs if it fails.
+2. If successful, download and inspect the ARM32 APK artifact independently before sharing it.
+3. Test installation and launch on the Infinix Smart 8 X6525.
+4. Test game load, video, audio, touch input, save/load state, RAM pressure, heat, and longer-session stability.
+5. Do not claim full compatibility or publish a release until physical-device tests pass.
 
 ## Operating rule
 
-For each code checkpoint: inspect likely failure modes first, make a bounded change, run CI, inspect failure logs or the produced APK, then update this checkpoint. Never claim runtime compatibility without real-device evidence.
-
-
-## Launcher icon source audit
-
-- The icon preparation script uses the PSX Data Center NTSC-U front cover for NASCAR Rumble (SLUS-01068), source image 800 × 786 JPG. CI successfully downloaded and validated it, center-fitted it to a square, and generated all five Android mipmap density assets.
-- Run #8 confirms the icon assets are packaged in the APK. The xxxhdpi icon extracted from the built APK was visually inspected: it shows the NASCAR Rumble front cover.
-- The image remains a build-time download rather than a committed local asset, so network availability remains a build dependency. Pinning a local copy is a later reproducibility improvement.
-- This is the Android app launcher icon only. The existing in-app launcher/library background remains unchanged.
-
-
-## Run #9 artifact inspection (2026-12-14)
-
-- GitHub Actions run #9 completed with `success` for commit `28588fc2f087fef14621582a35449271ed882e68`.
-- Downloaded artifact ID `16744377065`; ZIP size 5,210,658 bytes; GitHub artifact SHA-256 `7a98ac9fa8a66ffebaebe2c05b69be492f5ba03faac7ee79599ec8ebe7f60852`.
-- ZIP integrity test passed. It contains the APK, the APK checksum file, the build verification report, and the pinned ARM64 PCSX core source/build payload.
-- APK SHA-256 independently recomputed from both APK filenames: `c26e43c444b28a356cc3c25aa508c337456999ffec4cf73eb227f1b3f045ed3a`; matches the packaged `.sha256` file.
-- APK identity report: package `com.nascar.rumble.buriklite`, version `0.1.0 (1)`, minSdk 26, targetSdk 35, ARM64-only native payload, debug-key V2 signature (not a production signature).
-- Extracted native libraries both identify as ELF64 AArch64. Host JNI library depends only on Android system libraries `liblog.so`, `libandroid.so`, `libdl.so`, `libm.so`, and `libc.so`; PCSX core depends on `libm.so`, `libdl.so`, and `libc.so`.
-- Required JNI exports for game load, surface, loop stop, and audio pull are present in the packaged host library.
-- These are artifact/package/static ELF checks only. No Android emulator or physical X6525 device is attached to this execution environment; install, first launch, gameplay, audio, memory, and thermal behavior remain untested.
+For this Burik Lite repository only: inspect the likely failure path, make a bounded change, run CI, inspect logs and the actual artifact, then update this checkpoint. A successful build is not proof of runtime compatibility.
