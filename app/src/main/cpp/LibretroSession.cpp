@@ -247,19 +247,30 @@ extern "C" JNIEXPORT jint JNICALL
 Java_com_nascar_rumble_MainActivity_nativePullAudio(JNIEnv* env,jobject,jshortArray output,jint maxFrames){
     if(!output||maxFrames<=0)return 0;
     const jsize len=env->GetArrayLength(output);
-    const int samples=std::min<int>(len,maxFrames*2);
-    std::vector<jshort> temp(samples,0);
+    const jsize sampleCount=static_cast<jsize>(
+        std::min<std::int64_t>(len,static_cast<std::int64_t>(maxFrames)*2));
+    const jsize stereoSamples=sampleCount-(sampleCount%2);
+    if(stereoSamples<=0)return 0;
+
+    // Fill the caller's reusable PCM array directly. Avoid constructing a
+    // temporary std::vector on every audio pull (roughly 86 pulls/second
+    // with the current 1024-sample Kotlin buffer at 44.1 kHz).
+    jshort* outputSamples=env->GetShortArrayElements(output,nullptr);
+    if(!outputSamples)return 0;
+    std::fill_n(outputSamples,stereoSamples,static_cast<jshort>(0));
+
     int copied=0;
     {
         std::lock_guard<std::mutex> lock(gAudioMutex);
-        copied=std::min<int>(samples,static_cast<int>(gAudioCount));
+        copied=std::min<int>(stereoSamples,static_cast<int>(gAudioCount));
+        copied-=copied%2;
         for(int i=0;i<copied;++i){
-            temp[i]=gAudioRing[gAudioRead];
+            outputSamples[i]=gAudioRing[gAudioRead];
             gAudioRead=(gAudioRead+1)%gAudioRing.size();
         }
-        gAudioCount-=copied;
+        gAudioCount-=static_cast<std::size_t>(copied);
     }
-    if(samples>0)env->SetShortArrayRegion(output,0,samples,temp.data());
+    env->ReleaseShortArrayElements(output,outputSamples,0);
     return copied/2;
 }
 extern "C" JNIEXPORT jstring JNICALL
