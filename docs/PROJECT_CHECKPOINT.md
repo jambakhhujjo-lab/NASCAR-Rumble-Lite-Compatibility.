@@ -1,6 +1,6 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (Run #25 audited; run #26 hit Maven Central 429 and failed-job-only retry queued)
+Last updated: 2026-12-14 (Run #26 retry passed; latest artifact independently audited)
 
 ## 1. Project boundary and rules
 
@@ -126,22 +126,29 @@ Run #25, ID 49311195771:
 
 Run #26, ID 49311231485:
 - Automatically triggered by latest checker update e63631f.
-- ARMv7 core build and ELF checks passed, but Gradle configuration failed while resolving org.jetbrains.kotlin:kotlin-reflect:1.9.23 from Maven Central because the server returned HTTP 429 Too Many Requests.
-- This is a dependency-repository rate-limit failure before Kotlin compilation, not a source compilation error.
-- The latest checker assertions were also compared against current source through GitHub: 6 native-ready lifecycle gates were found (minimum 4 required), and 5 combined not-ready guards were found. Host load is inside onCreate and core load follows host load.
-- Only the failed build job was queued for retry. The corrected workflow contains no emulator job, so no emulator was repeated.
-- Retry status: in progress at last inspection; job has restarted at dependency installation. No artifact from run #26 has been produced yet.
+- Initial Gradle attempt was rate-limited by Maven Central (HTTP 429) while resolving kotlin-reflect, before Kotlin compilation.
+- Only the failed build job was retried. The retry completed successfully; no emulator job was present or rerun.
+- ARMv7 core build, ELF checks, Gradle APK build, latest startup-contract checker, APK static verification, and artifact upload all succeeded.
+- Artifact ID: 16764641855; artifact size 5,054,440 bytes; GitHub artifact SHA-256: 757e1129aa1e30ce18cabb85bbf1cb1e799fde0c1ec07f12133584692cc436a7.
+- Downloaded archive independently matched the GitHub SHA-256 and passed ZIP integrity.
+- APK SHA-256: 247a6edddce6b7df75992d0c78ea4b2a637a586c27ca3269eb27bdc6aabfbc90. Duplicate APK copies were byte-identical and the embedded checksum matched.
+- Package com.nascar.rumble.buriklite; version 0.1.0 (1); minSdk 26; targetSdk 35.
+- Debug RSA 2048 signature; APK Signature Scheme v2 verified by workflow report.
+- Only native ABI is armeabi-v7a. Host and core independently verified ELF32/ARM EABI5.
+- Host dependencies: liblog.so, libandroid.so, libdl.so, libm.so, libc.so. Core dependencies: libm.so, libdl.so, libc.so.
+- Expected JNI host exports and libretro core exports were independently found.
+- This remains build/static evidence only; no install, Activity launch, or physical X6525 linker/runtime test occurred.
 
 ## 7. Evidence separation
 
 **Passed:**
 - Run #20 build and independent static APK audit.
 - Run #22 corrected workflow build/static verification.
-- Run #24 build, current guarded-host-load source, static startup contract, APK static verification, artifact upload, and independent artifact audit.
-- Source inspection confirms native host load now happens inside onCreate and failures are caught for launcher display.
+- Run #24 and #25 builds and independent APK audits.
+- Run #26 latest source/checker build, static startup contract, APK verification, artifact upload, and independent archive/APK/native payload audit.
+- Source inspection confirms native host load now happens inside onCreate and failures are caught for launcher display; native lifecycle calls are gated on successful core readiness.
 
 **Not yet proven:**
-- Current final source commit b092a60 plus latest checker e63631f passing together in run #26.
 - Actual APK installation on X6525.
 - Whether Android 13 Go accepts and launches this APK.
 - Whether the physical Android ARM32 dynamic linker loads the JNI host and PCSX core successfully.
@@ -151,10 +158,10 @@ Do not call the APK device-tested or final runtime-ready. Build/static success i
 
 ## 8. Next actions
 
-1. Monitor run #26, authoritative for latest source and checker.
-2. If it passes, download and independently inspect the resulting APK and checksum.
-3. If a check fails, inspect exact logs and make only a bounded install/startup/native-load correction.
-4. Defer physical-device testing until available at no cost and without making the friend an uncontrolled beta tester.
+1. Preserve Run #26 artifact as the latest independently audited build for source commit e63631f.
+2. Do not start another build unless source changes or a specific defect is found.
+3. Next meaningful compatibility proof requires a controlled, no-cost install/startup check on the actual X6525; do not use the friend's phone as an uncontrolled beta test.
+4. If target hardware is not available with permission, keep the physical-runtime status explicitly unverified.
 
 ## Operating rule
 
