@@ -1,6 +1,6 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (ARM32 migration committed; GitHub Actions run #12 in progress)
+Last updated: 2026-12-14 (ARM32 build #12 passed static artifact verification; CI label correction queued)
 
 ## 1. Project boundary
 
@@ -67,23 +67,26 @@ Latest CI:
 - Workflow: Burik Lite ARM32 compatibility build.
 - Run #12, ID `49278577712`.
 - Head commit: `e67ff9ac03078d9e95c68651e1042cf432aa6788`.
-- Last observed status: `in_progress`; no success or artifact is confirmed yet.
+- Status: `success`.
+- Artifact ID `16746282844`; archive SHA-256 `089711b1a5a9f5000bd9d5f53d16f12cfcd3721e94f62b313b7d06fd98a254ed`.
+- APK SHA-256 `68d9a4d5847854794cf9d6bcf40e89798c22d7b8c1198f5cae387835a85ff3bf`; size 3,341,683 bytes.
+- Static inspection passed: package `com.nascar.rumble.buriklite`, version 0.1.0 (1), minSdk 26, targetSdk 35, debug signature v2, valid ZIP, both native libraries ELF32/ARM under `lib/armeabi-v7a/`, and no other ABI payload.
+- Artifact metadata and workflow upload label incorrectly said ARM64 even though the APK payload was ARM32. A workflow-only naming correction has been committed after this run; a fresh CI run is needed to produce a correctly named artifact.
 
 ## 7. Known risks / pending verification
 
-- Confirm the CI actually produces both native libraries as ELF32 ARM and packages both under `armeabi-v7a`.
-- Inspect the resulting APK: ZIP integrity, package/version/SDK, signature, SHA-256, native dependencies, JNI exports, and absence of ARM64-only native payload.
+- Repeat CI after correcting the artifact name/path so the downloadable artifact is explicitly labeled ARM32.
+- The downloaded run #12 APK passed static package, signature, ZIP, checksum, ELF32/ARM, ABI-path, and native-payload checks.
 - The CI script still downloads the launcher cover image during build; network availability remains a reproducibility dependency.
 - Launcher bitmap memory, video conversion CPU cost, audio underruns/lifecycle, save-state allocation, and startup probe cost require target-device measurement.
 - No install, first launch, gameplay, audio, memory, thermal, or long-session test has been performed on the physical X6525.
 
 ## 8. Next actions
 
-1. Wait for run #12 and inspect its logs if it fails.
-2. If successful, download and inspect the ARM32 APK artifact independently before sharing it.
-3. Test installation and launch on the Infinix Smart 8 X6525.
-4. Test game load, video, audio, touch input, save/load state, RAM pressure, heat, and longer-session stability.
-5. Do not claim full compatibility or publish a release until physical-device tests pass.
+1. Confirm the follow-up CI run produces the correctly named ARM32 artifact.
+2. Test installation and launch on the Infinix Smart 8 X6525.
+3. Test game load, video, audio, touch input, save/load state, RAM pressure, heat, and longer-session stability.
+4. Do not claim full compatibility or publish a release until physical-device tests pass.
 
 ## Operating rule
 
