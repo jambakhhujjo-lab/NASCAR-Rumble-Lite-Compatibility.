@@ -83,15 +83,26 @@ if host_load not in activity:
     fail("MainActivity does not load the JNI host library")
 if core_load not in activity:
     fail("MainActivity does not load the PCSX-ReARMed core")
-if activity.index(host_load) > activity.index("override fun onCreate"):
-    fail("JNI host load is no longer in the class initialization path")
-if activity.index(core_load) < activity.index("override fun onCreate"):
-    fail("core load unexpectedly moved before Activity onCreate")
-on_create = activity[activity.index("override fun onCreate"):]
+on_create_start = activity.index("override fun onCreate")
+on_create = activity[on_create_start:]
+if activity.index(host_load) < on_create_start:
+    fail("JNI host load must be inside Activity onCreate, not a static initializer")
+if activity.index(core_load) < activity.index(host_load):
+    fail("core load must happen after the JNI host load")
+if "runtimeMessage = try" not in on_create:
+    fail("native load attempts must be protected by the onCreate error handler")
+if "nativeHostLoaded = true" not in on_create:
+    fail("successful JNI host load is not tracked")
+if "nativeCoreReady = it.startsWith(\"RUNTIME_PROBE_OK\")" not in on_create:
+    fail("core probe success is not tracked")
 if "probeCore(applicationInfo.nativeLibraryDir, filesDir.absolutePath)" not in on_create:
     fail("onCreate does not probe the packaged core")
 if "restoreSelectedGame()" not in on_create or "showHome()" not in on_create:
     fail("onCreate no longer restores selection and constructs the launcher")
+if "if (!nativeHostLoaded || !nativeCoreReady)" not in activity:
+    fail("game launch is not blocked when native runtime is unavailable")
+if "if (nativeHostLoaded && nativeCoreReady" not in activity:
+    fail("surface/resume callbacks are not gated on native readiness")
 
 jni_methods = (
     "probeCore", "nativeLoadGame", "nativeUnloadGame", "nativeSetButton",
@@ -108,6 +119,6 @@ if not re.search(r'add_library\(\s*nara_libretro_host\s+SHARED', cmake):
     fail("CMake does not define shared JNI library nara_libretro_host")
 
 print("STATIC_STARTUP_CONTRACT_OK")
-print("Verified: launcher Activity, package/SDK/ARM32 config, host/core load calls,")
-print("native method declarations, CMake host target, and no broad storage permission.")
+print("Verified: launcher Activity, package/SDK/ARM32 config, guarded host/core load,")
+print("native readiness gates, JNI declarations, CMake host target, and storage permissions.")
 print("LIMIT: source-only check; no APK install, ARM32 execution, or device startup was tested.")
