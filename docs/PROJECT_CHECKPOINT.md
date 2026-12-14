@@ -91,3 +91,15 @@ For each code checkpoint: inspect likely failure modes first, make a bounded cha
 - Run #8 confirms the icon assets are packaged in the APK. The xxxhdpi icon extracted from the built APK was visually inspected: it shows the NASCAR Rumble front cover.
 - The image remains a build-time download rather than a committed local asset, so network availability remains a build dependency. Pinning a local copy is a later reproducibility improvement.
 - This is the Android app launcher icon only. The existing in-app launcher/library background remains unchanged.
+
+
+## Run #9 artifact inspection (2026-12-14)
+
+- GitHub Actions run #9 completed with `success` for commit `28588fc2f087fef14621582a35449271ed882e68`.
+- Downloaded artifact ID `16744377065`; ZIP size 5,210,658 bytes; GitHub artifact SHA-256 `7a98ac9fa8a66ffebaebe2c05b69be492f5ba03faac7ee79599ec8ebe7f60852`.
+- ZIP integrity test passed. It contains the APK, the APK checksum file, the build verification report, and the pinned ARM64 PCSX core source/build payload.
+- APK SHA-256 independently recomputed from both APK filenames: `c26e43c444b28a356cc3c25aa508c337456999ffec4cf73eb227f1b3f045ed3a`; matches the packaged `.sha256` file.
+- APK identity report: package `com.nascar.rumble.buriklite`, version `0.1.0 (1)`, minSdk 26, targetSdk 35, ARM64-only native payload, debug-key V2 signature (not a production signature).
+- Extracted native libraries both identify as ELF64 AArch64. Host JNI library depends only on Android system libraries `liblog.so`, `libandroid.so`, `libdl.so`, `libm.so`, and `libc.so`; PCSX core depends on `libm.so`, `libdl.so`, and `libc.so`.
+- Required JNI exports for game load, surface, loop stop, and audio pull are present in the packaged host library.
+- These are artifact/package/static ELF checks only. No Android emulator or physical X6525 device is attached to this execution environment; install, first launch, gameplay, audio, memory, and thermal behavior remain untested.
