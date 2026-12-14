@@ -175,3 +175,61 @@ jobs:
             third_party/pcsx_rearmed-upstream/README.md
             third_party/pcsx_rearmed-upstream/Makefile.libretro
           if-no-files-found: error
+
+  runtime-smoke:
+    name: ARM32 APK startup smoke test on Android 13
+    needs: build-core
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Download verified ARM32 APK
+        uses: actions/download-artifact@v4
+        with:
+          name: nascar-rumble-burik-lite-arm32-debug
+          path: dist
+
+      - name: Install and launch on Android 13 ARM64 emulator with 32-bit support
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: arm64-v8a
+          profile: pixel_2
+          ram-size: 2048M
+          heap-size: 512M
+          cores: 2
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -euo pipefail
+            APK="dist/app/build/outputs/apk/debug/NASCAR-Rumble-Burik-Lite-0.1.0-arm32-debug.apk"
+            test -s "$APK"
+
+            ABI32="$(adb shell getprop ro.product.cpu.abilist32 | tr -d '\\r')"
+            echo "Emulator 32-bit ABI list: $ABI32"
+            case ",$ABI32," in
+              *,armeabi-v7a,*) ;;
+              *) echo "Android 13 emulator does not expose ARM32 app support"; exit 1 ;;
+            esac
+
+            adb logcat -c
+            adb install -r "$APK"
+            adb shell am start -W -n com.nascar.rumble.buriklite/com.nascar.rumble.MainActivity
+            sleep 15
+
+            APP_PID="$(adb shell pidof com.nascar.rumble.buriklite | tr -d '\\r')"
+            test -n "$APP_PID"
+            adb logcat -d -v time > /tmp/burik-runtime-logcat.txt
+            grep -F "RUNTIME_PROBE_OK" /tmp/burik-runtime-logcat.txt
+            if grep -E "FATAL EXCEPTION|Fatal signal|UnsatisfiedLinkError|dlopen failed" /tmp/burik-runtime-logcat.txt; then
+              echo "Fatal Android/native startup error detected"
+              exit 1
+            fi
+
+            adb shell input keyevent 3
+            sleep 3
+            adb shell monkey -p com.nascar.rumble.buriklite 1
+            sleep 5
+            APP_PID="$(adb shell pidof com.nascar.rumble.buriklite | tr -d '\\r')"
+            test -n "$APP_PID"
+            echo "ARM32 APK installed, native core initialized, app relaunched; pid=$APP_PID"
+            adb shell dumpsys meminfo "$APP_PID" | head -n 24
