@@ -1,6 +1,6 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (launcher icon source updated)
+Last updated: 2026-12-14 (run #8 verified; NASCAR Rumble icon packaged)
 
 ## Fixed project boundaries
 
@@ -51,7 +51,7 @@ Last updated: 2026-12-14 (launcher icon source updated)
 
 - The APK is ARM64-only. Do not hand it out as confirmed compatible until the handset ABI is known.
 - The launcher background is decoded as RGB_565. The missing `android.graphics.Bitmap` import found in run #6 was added; run #7 passed Kotlin compilation, APK build, APK verification, and artifact upload. Real-device memory behavior still needs measurement.
-- The launcher icon preparation script still downloads its source image during CI. Make this input deterministic in a later build-hygiene checkpoint.
+- The launcher icon preparation script downloads the verified PSX Data Center NTSC-U front cover (SLUS-01068) during CI, validates the image, center-fits it to square, and generates Android mipmap icons. This build-time network dependency remains; pinning a local copy is a later reproducibility improvement.
 - UI build label now matches package version 0.1.0 (commit `3741213511b88ffe153a11b80453bbbd693e836c`).
 - CI run #5 passed the JNI host dynamic-dependency allowlist check.
 - JNI host dynamic dependencies are checked against Android system libraries; run #5 passed.
@@ -59,10 +59,12 @@ Last updated: 2026-12-14 (launcher icon source updated)
 
 ## Latest CI status
 
-- Run #7: success, commit `eaa82265c3c67dd2aa14db13b449044272b17b1b`.
-- All 14 build and verification steps passed, including APK identity/signature/alignment/native payload checks.
-- Artifact: `nascar-rumble-burik-lite-arm64-debug`, artifact ID `16723593515`, ZIP size 5,212,641 bytes, SHA-256 `fca280480e7f21c21aac33239d6227ea46f17ecb3068bef97aa0b7a04a65986d`.
-- This confirms the RGB_565 code compiles and is packaged; it does not measure runtime memory or prove device compatibility.
+- Run #8: success, run ID `49230444432`, commit `aff1fa490f204e7a2716af879a27a831f5cef949` (launcher cover icon).
+- All 14 build and verification steps passed. The dedicated `Prepare original NASCAR Rumble cover launcher icon` step passed, followed by APK build, APK verification, and artifact upload.
+- Artifact: `nascar-rumble-burik-lite-arm64-debug`, artifact ID `16724699723`, ZIP size `5,210,658` bytes, ZIP SHA-256 `de3edf786217caecc4f37413fe5a76ccffcc8019f274071e029f49743daf8063`.
+- APK: `NASCAR-Rumble-Burik-Lite-0.1.0-arm64-debug.apk`, size `4,110,215` bytes, SHA-256 `ae7184dff732aaf82e600acd95ac23773e97ebfe6301a168cbc2d3f87944575e`.
+- Verified package `com.nascar.rumble.buriklite`, version `0.1.0 (1)`, minSdk 26, targetSdk 35, ARM64-only native payload, and v2 debug signature. APK contains all five generated `mipmap-*-v4/ic_launcher.png` assets. The extracted xxxhdpi icon was visually inspected and is the NASCAR Rumble PS1 front cover.
+- This verifies the icon is packaged in the APK; it does not prove installation, runtime compatibility, or gameplay on the Infinix Smart 8.
 
 ## Latest CI failure review
 
@@ -78,9 +80,7 @@ For each code checkpoint: inspect likely failure modes first, make a bounded cha
 
 ## Launcher icon source audit
 
-- The icon preparation script now uses the verified PSX Data Center NTSC-U front cover for NASCAR Rumble (SLUS-01068), 800 × 786 JPG, and generates square mipmap launcher icons from it.
-- The source image is still downloaded during CI, so network availability remains a build dependency. The visual source is now explicit and verified; storing a pinned local copy remains a later reproducibility improvement.
-- The isolated Burik Lite repository does not contain that cover image. The read-only source repository also contains no separate cover/icon image; its only raster asset is `NASCAR_Rumble_Launcher_Background_Clean.jpg`.
-- That existing background is a distinct composition (project branding, race car and stadium), not the original game box cover. It must not be silently substituted for the existing launcher artwork.
-- Firecrawl could confirm the remote URL responds, but did not provide image bytes suitable for committing as a local asset. No visual asset or icon generation behavior has been changed.
-- Launcher icon visual update is committed in `aff1fa490f204e7a2716af879a27a831f5cef949`; the next CI run must confirm source download, image validation, mipmap generation, and APK packaging.
+- The icon preparation script uses the PSX Data Center NTSC-U front cover for NASCAR Rumble (SLUS-01068), source image 800 × 786 JPG. CI successfully downloaded and validated it, center-fitted it to a square, and generated all five Android mipmap density assets.
+- Run #8 confirms the icon assets are packaged in the APK. The xxxhdpi icon extracted from the built APK was visually inspected: it shows the NASCAR Rumble front cover.
+- The image remains a build-time download rather than a committed local asset, so network availability remains a build dependency. Pinning a local copy is a later reproducibility improvement.
+- This is the Android app launcher icon only. The existing in-app launcher/library background remains unchanged.
