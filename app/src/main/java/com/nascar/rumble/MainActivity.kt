@@ -346,7 +346,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         } else if (which == 1) {
                             showControllerMappingEditor()
                         } else {
-                            if (nativeHostLoaded) {
+                            if (nativeHostLoaded && nativeCoreReady) {
                                 nativeStopLoop()
                                 saveCurrentState()
                                 nativeSetSurface(null)
@@ -386,7 +386,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
-        if (nativeHostLoaded) {
+        if (nativeHostLoaded && nativeCoreReady) {
             nativeStopLoop()
             nativeSetSurface(null)
         }
@@ -394,7 +394,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun saveCurrentState() {
-        if (!nativeHostLoaded) return
+        if (!nativeHostLoaded || !nativeCoreReady) return
         val path = currentSaveStatePath ?: return
         val result = runCatching { nativeSaveState(path) }
             .getOrElse { "SAVE_STATE_FAILED: ${it.message}" }
@@ -792,7 +792,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         touchButtons.clear()
         physicalKeyButtons.clear()
         physicalAxisButtons.clear()
-        if (nativeHostLoaded) {
+        if (nativeHostLoaded && nativeCoreReady) {
             listOf("UP", "DOWN", "LEFT", "RIGHT", "A", "B", "X", "Y", "START", "SELECT", "L1", "L2", "R1", "R2").forEach { nativeSetButton(it, false) }
             nativeStopLoop()
         }
@@ -813,7 +813,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     override fun onDestroy() {
         activityDestroyed = true
         try {
-            if (nativeHostLoaded) {
+            if (nativeHostLoaded && nativeCoreReady) {
                 nativeStopLoop()
                 saveCurrentState()
                 synchronized(nativeLifecycleLock) { nativeUnloadGame() }
