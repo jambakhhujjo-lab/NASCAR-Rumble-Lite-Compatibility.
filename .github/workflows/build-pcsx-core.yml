@@ -161,13 +161,13 @@ jobs:
           cp "$APK" app/build/outputs/apk/debug/NASCAR-Rumble-Burik-Lite-0.1.0-arm32-debug.apk
           echo "APK identity, debug signature, zip alignment, native ABI and JNI exports verified."
 
-      - name: Upload ARM64 core and debug APK
+      - name: Upload ARM32 core and debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: nascar-rumble-burik-lite-arm64-debug
+          name: nascar-rumble-burik-lite-arm32-debug
           path: |
             app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/debug/NASCAR-Rumble-Burik-Lite-0.1.0-arm64-debug.apk
+            app/build/outputs/apk/debug/NASCAR-Rumble-Burik-Lite-0.1.0-arm32-debug.apk
             app/build/outputs/apk/debug/app-debug.apk.sha256
             app/build/outputs/apk/debug/BUILD-VERIFICATION.txt
             app/src/main/jniLibs/armeabi-v7a/libpcsx_rearmed_libretro.so
