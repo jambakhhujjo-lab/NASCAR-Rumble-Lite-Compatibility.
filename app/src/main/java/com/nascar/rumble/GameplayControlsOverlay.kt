@@ -670,7 +670,7 @@ class GameplayControlsOverlay(
             val detected = gamepad || joystick
             android.util.Log.d(
                 "NASCAR-RUMBLE",
-                "Auto gamepad probe name=${device.name} id=${device.id} external=${device.isExternal} " +
+                "Auto gamepad probe name=${device.name} id=${device.id} external=$external " +
                     "virtual=${device.isVirtual} gamepad=$gamepad joystick=$joystick detected=$detected"
             )
             detected
