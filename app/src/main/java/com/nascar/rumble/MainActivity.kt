@@ -57,6 +57,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private var gameLoadInProgress = false
     @Volatile private var currentSaveStatePath: String? = null
     private var runtimeMessage = "CORE RUNTIME CHECK PENDING"
+    private var nativeHostLoaded = false
+    private var nativeCoreReady = false
     private val nativeLifecycleLock = Any()
     // Keep touch and physical input sources independent so releasing one source
     // cannot cancel a button still held by the other source.
@@ -84,7 +86,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private external fun nativeLoadState(statePath: String): String
 
     companion object {
-        init { System.loadLibrary("nara_libretro_host") }
         private const val REQUEST_GAME = 4102
         private const val KEY_LAST_GAME_URI = "last_game_uri"
     }
@@ -98,10 +99,16 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         File(filesDir, "system").mkdirs()
         File(filesDir, "saves").mkdirs()
         runtimeMessage = try {
+            System.loadLibrary("nara_libretro_host")
+            nativeHostLoaded = true
             System.loadLibrary("pcsx_rearmed_libretro")
-            probeCore(applicationInfo.nativeLibraryDir, filesDir.absolutePath)
+            probeCore(applicationInfo.nativeLibraryDir, filesDir.absolutePath).also {
+                nativeCoreReady = it.startsWith("RUNTIME_PROBE_OK")
+            }
         } catch (error: Throwable) {
-            "CORE_LOAD_FAILED: ${error.javaClass.simpleName}: ${error.message}"
+            val failure = "${error.javaClass.simpleName}: ${error.message}"
+            if (!nativeHostLoaded) "NATIVE_HOST_LOAD_FAILED: $failure"
+            else "CORE_LOAD_FAILED: $failure"
         }
         android.util.Log.i("NASCAR-RUMBLE", runtimeMessage)
         restoreSelectedGame()
@@ -248,6 +255,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun testSelectedGame() {
+        if (!nativeHostLoaded || !nativeCoreReady) {
+            runtimeStatus?.text = runtimeMessage
+            Toast.makeText(this, runtimeMessage, Toast.LENGTH_LONG).show()
+            return
+        }
         val uri = selectedGame
         if (uri == null) {
             Toast.makeText(this, "Open GAME LIBRARY and select a disc image first.", Toast.LENGTH_LONG).show()
@@ -282,6 +294,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 }
                 val loadResult = synchronized(nativeLifecycleLock) {
                     if (activityDestroyed) "LOAD_CANCELLED: activity closed"
+                    else if (!nativeHostLoaded || !nativeCoreReady) "NATIVE_RUNTIME_NOT_READY: $runtimeMessage"
                     else nativeLoadGame(dest.absolutePath, filesDir.absolutePath)
                 }
                 if (loadResult.startsWith("CORE_GAME_LOAD_OK")) {
@@ -333,12 +346,14 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         } else if (which == 1) {
                             showControllerMappingEditor()
                         } else {
-                            nativeStopLoop()
-                            saveCurrentState()
+                            if (nativeHostLoaded) {
+                                nativeStopLoop()
+                                saveCurrentState()
+                                nativeSetSurface(null)
+                                nativeUnloadGame()
+                            }
                             stopAudio()
-                            nativeSetSurface(null)
                             overlay.release()
-                            nativeUnloadGame()
                             controlsOverlay = null
                             gameplaySurface = null
                             showHome()
@@ -359,22 +374,27 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
-        nativeSetSurface(holder.surface)
-        nativeStartLoop()
-        startAudio()
+        if (nativeHostLoaded && nativeCoreReady) {
+            nativeSetSurface(holder.surface)
+            nativeStartLoop()
+            startAudio()
+        }
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-        nativeSetSurface(holder.surface)
+        if (nativeHostLoaded && nativeCoreReady) nativeSetSurface(holder.surface)
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
-        nativeStopLoop()
+        if (nativeHostLoaded) {
+            nativeStopLoop()
+            nativeSetSurface(null)
+        }
         stopAudio()
-        nativeSetSurface(null)
     }
 
     private fun saveCurrentState() {
+        if (!nativeHostLoaded) return
         val path = currentSaveStatePath ?: return
         val result = runCatching { nativeSaveState(path) }
             .getOrElse { "SAVE_STATE_FAILED: ${it.message}" }
@@ -383,6 +403,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     private fun startAudio() {
         stopAudio()
+        if (!nativeHostLoaded || !nativeCoreReady) return
         val rate = nativeGetAudioSampleRate().coerceIn(8000, 192000)
         val minBytes = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
         if (minBytes <= 0) {
@@ -469,6 +490,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun updateCombinedButton(key: String) {
+        if (!nativeHostLoaded || !nativeCoreReady) return
         nativeSetButton(
             key,
             key in touchButtons || key in physicalKeyButtons || key in physicalAxisButtons
@@ -770,8 +792,10 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         touchButtons.clear()
         physicalKeyButtons.clear()
         physicalAxisButtons.clear()
-        listOf("UP", "DOWN", "LEFT", "RIGHT", "A", "B", "X", "Y", "START", "SELECT", "L1", "L2", "R1", "R2").forEach { nativeSetButton(it, false) }
-        nativeStopLoop()
+        if (nativeHostLoaded) {
+            listOf("UP", "DOWN", "LEFT", "RIGHT", "A", "B", "X", "Y", "START", "SELECT", "L1", "L2", "R1", "R2").forEach { nativeSetButton(it, false) }
+            nativeStopLoop()
+        }
         saveCurrentState()
         stopAudio()
         super.onPause()
@@ -779,7 +803,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     override fun onResume() {
         super.onResume()
-        if (gameplaySurface?.holder?.surface?.isValid == true) {
+        if (nativeHostLoaded && nativeCoreReady && gameplaySurface?.holder?.surface?.isValid == true) {
             nativeSetSurface(gameplaySurface!!.holder.surface)
             nativeStartLoop()
             startAudio()
@@ -789,11 +813,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     override fun onDestroy() {
         activityDestroyed = true
         try {
-            nativeStopLoop()
-            saveCurrentState()
+            if (nativeHostLoaded) {
+                nativeStopLoop()
+                saveCurrentState()
+                synchronized(nativeLifecycleLock) { nativeUnloadGame() }
+            }
             stopAudio()
             controlsOverlay?.release()
-            synchronized(nativeLifecycleLock) { nativeUnloadGame() }
         } catch (_: Throwable) {}
         super.onDestroy()
     }
