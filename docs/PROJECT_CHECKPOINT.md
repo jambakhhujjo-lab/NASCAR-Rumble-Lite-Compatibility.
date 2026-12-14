@@ -1,6 +1,6 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (run #8 verified; NASCAR Rumble icon packaged)
+Last updated: 2026-12-14 (native audio pull allocation reduced; CI validation pending)
 
 ## Fixed project boundaries
 
@@ -41,11 +41,11 @@ Last updated: 2026-12-14 (run #8 verified; NASCAR Rumble icon packaged)
 
 ## Open checkpoints
 
-6. **Real device ABI confirmation:** pending. Do not infer 32-bit-only or 64-bit support from the chipset, Go branding, or third-party model listings.
-7. **Installation and first launch on X6525:** pending.
-8. **Game load, video, audio, touch input and save-state runtime checks:** pending.
-9. **RAM pressure, thermal behavior and longer session stability:** pending.
-10. **Release candidate:** blocked until real-device validation is complete.
+7. **Real device ABI confirmation:** pending. Do not infer 32-bit-only or 64-bit support from the chipset, Go branding, or third-party model listings.
+8. **Installation and first launch on X6525:** pending.
+9. **Game load, video, audio, touch input and save-state runtime checks:** pending.
+10. **RAM pressure, thermal behavior and longer session stability:** pending.
+11. **Release candidate:** blocked until real-device validation is complete.
 
 ## Static review findings / next work
 
@@ -54,7 +54,6 @@ Last updated: 2026-12-14 (run #8 verified; NASCAR Rumble icon packaged)
 - The launcher icon preparation script downloads the verified PSX Data Center NTSC-U front cover (SLUS-01068) during CI, validates the image, center-fits it to square, and generates Android mipmap icons. This build-time network dependency remains; pinning a local copy is a later reproducibility improvement.
 - UI build label now matches package version 0.1.0 (commit `3741213511b88ffe153a11b80453bbbd693e836c`).
 - CI run #5 passed the JNI host dynamic-dependency allowlist check.
-- JNI host dynamic dependencies are checked against Android system libraries; run #5 passed.
 - A successful build and APK verification do not prove installation or gameplay on the target handset.
 
 ## Latest CI status
@@ -72,6 +71,14 @@ Last updated: 2026-12-14 (run #8 verified; NASCAR Rumble icon packaged)
 - Native core build and core verification passed; APK build, APK verification, and artifact upload were skipped because Kotlin compilation failed.
 - Root cause: missing `android.graphics.Bitmap` import after introducing `Bitmap.Config.RGB_565`.
 - Follow-up code commit `eaa82265c3c67dd2aa14db13b449044272b17b1b` adds the missing import. Run #7 passed and confirms the compile fix.
+
+## Runtime audit and bounded fix (2026-12-14)
+
+- Static review found that `nativePullAudio()` allocated and zero-initialized a temporary `std::vector<jshort>` on every JNI audio pull, then copied it into the reusable Kotlin PCM buffer. This created avoidable native heap churn on the audio thread.
+- Commit `28588fc2f087fef14621582a35449271ed882e68` changes the pull path to write directly into the caller-provided `ShortArray` through JNI, zero-fill only the requested stereo sample range, and preserve complete left/right frame alignment. The temporary vector and extra array copy are removed.
+- The direct JNI array access is released on the normal return path. Runtime audio quality, underruns, and lifecycle behavior still require device testing.
+- No change was made to the video conversion loop, audio thread shutdown, save-state limit, or ABI while evidence is still insufficient to justify broader changes.
+- CI build and native static verification for this fix are pending.
 
 ## Operating rule
 
