@@ -1,6 +1,6 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (Run #24 built guarded host-load fix and passed static checks; run #26 validates latest source/checker)
+Last updated: 2026-12-14 (Run #25 built lifecycle-guarded source and passed static checks; run #26 validates latest checker)
 
 ## 1. Project boundary and rules
 
@@ -115,14 +115,20 @@ Run #24, ID 49310765796:
 
 Run #25, ID 49311195771:
 - Automatically triggered by follow-up native lifecycle gating commit b092a60.
-- At last inspection, ARMv7 core checks passed and Gradle APK build was in progress.
-- Uses the prior checker revision.
+- ARMv7 core build, Gradle APK build, static startup contract, APK verification, and artifact upload all succeeded.
+- Artifact ID 16766005022.
+- Archive SHA-256: fa45ab900699d72e5662c7e6f4c8c3d80d312f2f5c16b9456ae200b7e0b0d23d.
+- APK SHA-256: 70984431c761b0a49cdde11f83dc742119eb73fbb966e16e0b1a160ff1fe4bfe.
+- Independent ZIP integrity and archive digest passed; embedded APK checksum matched; duplicate APK files were byte-identical.
+- Package/version/SDK and debug v2 signature metadata passed.
+- Both native payloads independently verified ELF32/ARM EABI5. Host/core dependencies were expected, and required JNI/libretro exports were found.
+- This artifact includes native lifecycle calls gated on successful core readiness. It is still static evidence only, not a device install/startup test.
 
 Run #26, ID 49311231485:
 - Automatically triggered by latest checker update e63631f.
 - This is the authoritative run for current source plus current static checker.
 - At last inspection, ARMv7 core checks passed and Gradle APK build was in progress.
-- No completed artifact from #25 or #26 independently audited yet.
+- Run #26 has not yet produced a completed artifact at this checkpoint.
 
 ## 7. Evidence separation
 
