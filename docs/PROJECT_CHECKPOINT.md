@@ -1,6 +1,6 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (after CI run #6 failure review)
+Last updated: 2026-12-14 (after CI run #7 success)
 
 ## Fixed project boundaries
 
@@ -37,6 +37,8 @@ Last updated: 2026-12-14 (after CI run #6 failure review)
    - APK signature verified with Android debug key; this is not a production release signature.
    - ZIP alignment, package identity, native ELF architecture, JNI exports and required APK contents passed CI checks.
 
+6. **RGB_565 launcher decode compile validation:** completed in run #7 after adding the missing Bitmap import. Runtime memory impact remains unmeasured on the target handset.
+
 ## Open checkpoints
 
 6. **Real device ABI confirmation:** pending. Do not infer 32-bit-only or 64-bit support from the chipset, Go branding, or third-party model listings.
@@ -48,19 +50,26 @@ Last updated: 2026-12-14 (after CI run #6 failure review)
 ## Static review findings / next work
 
 - The APK is ARM64-only. Do not hand it out as confirmed compatible until the handset ABI is known.
-- The launcher background decode was changed to RGB_565. CI run #6 exposed a compile error because `Bitmap.Config` was referenced without importing `android.graphics.Bitmap`; the missing import has now been added in a follow-up commit. The next CI run must confirm the fix. Real-device memory behavior still needs measurement.
+- The launcher background is decoded as RGB_565. The missing `android.graphics.Bitmap` import found in run #6 was added; run #7 passed Kotlin compilation, APK build, APK verification, and artifact upload. Real-device memory behavior still needs measurement.
 - The launcher icon preparation script still downloads its source image during CI. Make this input deterministic in a later build-hygiene checkpoint.
 - UI build label now matches package version 0.1.0 (commit `3741213511b88ffe153a11b80453bbbd693e836c`).
 - CI run #5 passed the JNI host dynamic-dependency allowlist check.
 - JNI host dynamic dependencies are checked against Android system libraries; run #5 passed.
 - A successful build and APK verification do not prove installation or gameplay on the target handset.
 
+## Latest CI status
+
+- Run #7: success, commit `eaa82265c3c67dd2aa14db13b449044272b17b1b`.
+- All 14 build and verification steps passed, including APK identity/signature/alignment/native payload checks.
+- Artifact: `nascar-rumble-burik-lite-arm64-debug`, artifact ID `16723593515`, ZIP size 5,212,641 bytes, SHA-256 `fca280480e7f21c21aac33239d6227ea46f17ecb3068bef97aa0b7a04a65986d`.
+- This confirms the RGB_565 code compiles and is packaged; it does not measure runtime memory or prove device compatibility.
+
 ## Latest CI failure review
 
 - Run #6 failed at `:app:compileDebugKotlin` with `Unresolved reference: Bitmap` in `MainActivity.kt:149`.
 - Native core build and core verification passed; APK build, APK verification, and artifact upload were skipped because Kotlin compilation failed.
 - Root cause: missing `android.graphics.Bitmap` import after introducing `Bitmap.Config.RGB_565`.
-- Follow-up code commit adds the missing import. Awaiting the next CI run before marking the RGB_565 checkpoint complete.
+- Follow-up code commit `eaa82265c3c67dd2aa14db13b449044272b17b1b` adds the missing import. Run #7 passed and confirms the compile fix.
 
 ## Operating rule
 
