@@ -50,7 +50,8 @@ Last updated: 2026-12-14
 - The APK is ARM64-only. Do not hand it out as confirmed compatible until the handset ABI is known.
 - The launcher currently decodes a 1672 × 941 background bitmap. Review decode memory and scaling before low-memory runtime testing.
 - The launcher icon preparation script still downloads its source image during CI. Make this input deterministic in a later build-hygiene checkpoint.
-- UI build label is being aligned with package version 0.1.0 in the next commit.
+- UI build label now matches package version 0.1.0 (commit `3741213511b88ffe153a11b80453bbbd693e836c`).
+- CI run #5 is checking the JNI host's dynamic dependencies as well as the core; result pending.
 - Extend CI to check the JNI host's dynamic dependencies as well as the core.
 - A successful build and APK verification do not prove installation or gameplay on the target handset.
 
