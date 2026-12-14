@@ -1,6 +1,6 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14 (after launcher asset audit)
+Last updated: 2026-12-14 (launcher icon source updated)
 
 ## Fixed project boundaries
 
@@ -78,8 +78,9 @@ For each code checkpoint: inspect likely failure modes first, make a bounded cha
 
 ## Launcher icon source audit
 
-- The icon preparation script currently downloads the original NASCAR Rumble cover from a remote PACN image URL on every CI build.
+- The icon preparation script now uses the verified PSX Data Center NTSC-U front cover for NASCAR Rumble (SLUS-01068), 800 × 786 JPG, and generates square mipmap launcher icons from it.
+- The source image is still downloaded during CI, so network availability remains a build dependency. The visual source is now explicit and verified; storing a pinned local copy remains a later reproducibility improvement.
 - The isolated Burik Lite repository does not contain that cover image. The read-only source repository also contains no separate cover/icon image; its only raster asset is `NASCAR_Rumble_Launcher_Background_Clean.jpg`.
 - That existing background is a distinct composition (project branding, race car and stadium), not the original game box cover. It must not be silently substituted for the existing launcher artwork.
 - Firecrawl could confirm the remote URL responds, but did not provide image bytes suitable for committing as a local asset. No visual asset or icon generation behavior has been changed.
-- Deterministic icon generation remains open until the exact original cover image can be added as a repository asset. Keep the current build behavior unchanged rather than introduce a visual regression or an unverified replacement.
+- Launcher icon visual update is committed in `aff1fa490f204e7a2716af879a27a831f5cef949`; the next CI run must confirm source download, image validation, mipmap generation, and APK packaging.
