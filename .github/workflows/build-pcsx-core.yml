@@ -204,7 +204,7 @@ jobs:
             APK="dist/app/build/outputs/apk/debug/NASCAR-Rumble-Burik-Lite-0.1.0-arm32-debug.apk"
             test -s "$APK"
 
-            ABI32="$(adb shell getprop ro.product.cpu.abilist32 | tr -d '\\r')"
+            ABI32="$(adb shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
             echo "Emulator 32-bit ABI list: $ABI32"
             case ",$ABI32," in
               *,armeabi-v7a,*) ;;
@@ -216,7 +216,7 @@ jobs:
             adb shell am start -W -n com.nascar.rumble.buriklite/com.nascar.rumble.MainActivity
             sleep 15
 
-            APP_PID="$(adb shell pidof com.nascar.rumble.buriklite | tr -d '\\r')"
+            APP_PID="$(adb shell pidof com.nascar.rumble.buriklite | tr -d '\r')"
             test -n "$APP_PID"
             adb logcat -d -v time > /tmp/burik-runtime-logcat.txt
             grep -F "RUNTIME_PROBE_OK" /tmp/burik-runtime-logcat.txt
@@ -229,7 +229,7 @@ jobs:
             sleep 3
             adb shell monkey -p com.nascar.rumble.buriklite 1
             sleep 5
-            APP_PID="$(adb shell pidof com.nascar.rumble.buriklite | tr -d '\\r')"
+            APP_PID="$(adb shell pidof com.nascar.rumble.buriklite | tr -d '\r')"
             test -n "$APP_PID"
             echo "ARM32 APK installed, native core initialized, app relaunched; pid=$APP_PID"
             adb shell dumpsys meminfo "$APP_PID" | head -n 24
