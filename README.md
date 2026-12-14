@@ -1,53 +1,56 @@
 # NASCAR Rumble Burik Lite Compatibility
 
-> **LOW-END DEVICE COMPATIBILITY EXPERIMENT**
+> **ISOLATED LOW-END DEVICE COMPATIBILITY WORKSTREAM**
 >
-> **NOT THE MAIN PROJECT. NOT A FEATURE-DEVELOPMENT BRANCH. DO NOT MERGE BACK.**
+> **NOT THE MAIN PROJECT. DO NOT MERGE BACK.**
 
-This repository is an isolated compatibility workstream derived from the NASCAR Rumble Android project. Its sole purpose is to investigate and improve installation and runtime compatibility on low-end Android devices, initially targeting the Infinix Smart 8 device family.
+This repository is an independent compatibility build derived from the NASCAR Rumble Android source. Its initial target is the Indonesian Infinix Smart 8, reported as model **X6525, 4 GB RAM / 128 GB storage**.
 
 ## Strict scope
 
-- Verify Android package/install compatibility.
-- Audit device ABI support and build every required native dependency for each supported ABI.
-- Reduce memory pressure and improve startup/runtime stability on constrained devices.
-- Validate APK packaging and installation with evidence from real devices.
+- Android package and installer compatibility.
+- ABI and native-library compatibility.
+- Startup, memory pressure, and runtime stability on low-memory devices.
+- APK structure, artifact integrity, and real-device validation.
 
-## Out of scope
+No unrelated gameplay or UI feature development. The main repository is read-only source material. No PR, merge, cherry-pick, or synchronization back to the main repository.
 
-- No unrelated gameplay or UI feature development.
-- No feature parity roadmap with the main project.
-- No changes to the main repository.
-- No pull requests, merges, cherry-picks, or synchronization back into `jambakhhujjo-lab/NASCAR-Rumble-Android`.
+## Target device profile
 
-## Working rules
+- Model: Infinix Smart 8 Indonesia, X6525 (reported)
+- RAM/storage: 4 GB / 128 GB (reported)
+- SoC: Unisoc T606; GPU Mali-G57
+- OS: Android 13 Go / XOS 13 (reported)
+- Display: 6.6-inch, 720 × 1612, up to 90 Hz
+- Battery: 5,000 mAh, 10 W
 
-1. Keep this repository independent.
-2. Treat the main repository as read-only source material.
-3. Do not claim device compatibility based only on successful compilation.
-4. Record exact device model, Android version, ABI list, physical RAM, install result, and runtime result for every test.
-5. Do not publish a beta APK until its artifact, package metadata, native libraries, and checksums are verified.
-6. Never infer the Android ABI from the CPU name alone.
+The CPU supports ARMv8-A, but that does not by itself establish the Android user-space ABI. Public third-party records for X6525 are mixed. The exact ABI list on the tester's handset remains **unverified**. Do not infer it from the model name or chipset.
 
-## Initial target profile
+## Source baseline
 
-- Device family: Infinix Smart 8
-- Reported target SoC: Unisoc T606 / Mali-G57 MP1; not yet confirmed on the beta tester's exact handset.
-- Regional variants exist. The Smart 8 name alone is not sufficient to identify the chipset; some regional listings use different SoCs and model identifiers.
-- Android: Android 13 Go / XOS 13 is the reported target profile; exact firmware must be confirmed.
-- Physical memory: 3 GB or 4 GB reported; exact capacity must be read from the device.
-- Display: 6.6-inch, 720 × 1612; refresh rate depends on configuration.
-- Exact model number, firmware ABI list, and physical RAM: **PENDING DEVICE EVIDENCE**.
+- Read-only source: `jambakhhujjo-lab/NASCAR-Rumble-Android`
+- Branch: `feature/touch-controls-editor`
+- Source head at import: `56c9e76c7d02f65c686df1a7de28b5fa80c6933d`
+- Imported Android namespace remains `com.nascar.rumble` for existing JNI symbol compatibility.
+- Application ID is changed to `com.nascar.rumble.buriklite` so this build can coexist with the main app.
+- PCSX-ReARMed is built from pinned upstream commit `739260736b4d6ab22921ffd2391762476199c434` by CI; upstream source is not vendored here.
 
-**Important:** Cortex-A75/A55 CPU cores being 64-bit capable does not prove that the installed Android firmware exposes `arm64-v8a`. The device's reported ABI list must be checked before choosing ARM64-only, ARM32-only, or dual-ABI packaging.
+## Initial implementation status
 
-## Current audit status
+- Independent compatibility branch created.
+- Minimal launcher, touch overlay, controller mapping, JNI host, and native session source imported.
+- ARM64-only native packaging is retained as a **baseline**, not a confirmed match for the target handset.
+- PCSX-ReARMed core is generated during CI and packaged alongside the JNI host.
+- No APK build or real-device compatibility claim has been made yet.
 
-- Isolated repository initialized and renamed.
-- Main source repository inspected read-only.
-- Candidate source baseline: `feature/touch-controls-editor`, 76 commits ahead of `main`, 0 behind at the time of audit.
-- Existing Android configuration currently packages `arm64-v8a` only.
-- PCSX-ReARMed core and JNI host are separate native build outputs; supporting another ABI requires building and packaging both.
-- No application source has been copied into this repository yet.
-- No compatibility build has been started.
-- Real-device model, ABI, and RAM evidence is still required before ABI-specific implementation.
+## Validation rules
+
+A successful Gradle build proves compilation and packaging only. Before sharing an APK, verify:
+1. APK exists and can be opened as a ZIP.
+2. Package ID, version, min SDK, and target SDK.
+3. Every packaged native library's ABI and ELF machine.
+4. Core/JNI required symbols and native dependencies.
+5. File size and SHA-256 checksum.
+6. Installation and startup on a real target device.
+
+Do not publish a beta until the artifact checks pass. A build passing on GitHub Actions is not proof that it installs or runs on the Infinix Smart 8.

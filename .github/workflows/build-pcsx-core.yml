@@ -1,0 +1,130 @@
+name: Burik Lite ARM64 compatibility build
+
+on:
+  push:
+    branches: [compat/smart8-x6525-4gb-baseline]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout launcher
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git binutils python3-pil
+          sdkmanager "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned PCSX-ReARMed source
+        run: |
+          git clone https://github.com/libretro/pcsx_rearmed.git third_party/pcsx_rearmed-upstream
+          git -C third_party/pcsx_rearmed-upstream checkout --detach 739260736b4d6ab22921ffd2391762476199c434
+          test "$(git -C third_party/pcsx_rearmed-upstream rev-parse HEAD)" = "739260736b4d6ab22921ffd2391762476199c434"
+          mkdir -p app/src/main/assets
+          cp third_party/pcsx_rearmed-upstream/COPYING app/src/main/assets/PCSX-REARMED-GPL-2.0.txt
+
+      - name: Build ARM64 libretro shared core
+        working-directory: third_party/pcsx_rearmed-upstream
+        env:
+          API: 26
+        run: |
+          TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          make -f Makefile.libretro -j"$(nproc)" platform=unix \
+            CC="$TOOLCHAIN/aarch64-linux-android${API}-clang" \
+            CXX="$TOOLCHAIN/aarch64-linux-android${API}-clang++" \
+            AS="$TOOLCHAIN/aarch64-linux-android${API}-clang" \
+            CC_AS="$TOOLCHAIN/aarch64-linux-android${API}-clang" \
+            AR="$TOOLCHAIN/llvm-ar" \
+            STRIP="$TOOLCHAIN/llvm-strip" \
+            HAVE_CHD=1 HAVE_PHYSICAL_CDROM=0 LIBPTHREAD=
+
+      - name: Verify core architecture, dependencies and libretro exports
+        run: |
+          CORE=third_party/pcsx_rearmed-upstream/pcsx_rearmed_libretro.so
+          test -s "$CORE"
+          file "$CORE"
+          HEADER="$(readelf -h "$CORE")"
+          printf '%s\n' "$HEADER" | grep -q 'Class:.*ELF64'
+          printf '%s\n' "$HEADER" | grep -q 'Machine:.*AArch64'
+          readelf -d "$CORE" | tee /tmp/core-dynamic.txt
+          NEEDED="$(sed -n 's/.*Shared library: \[\(.*\)\].*/\1/p' /tmp/core-dynamic.txt | sort -u)"
+          printf '%s\n' "$NEEDED"
+          for dependency in $NEEDED; do
+            case "$dependency" in
+              libc.so|libm.so|libdl.so) ;;
+              *) echo "Unexpected Android native dependency: $dependency"; exit 1 ;;
+            esac
+          done
+          for dependency in libc.so libm.so libdl.so; do
+            printf '%s\n' "$NEEDED" | grep -Fxq "$dependency"
+          done
+          for symbol in retro_api_version retro_init retro_deinit retro_get_system_info retro_set_environment retro_set_video_refresh retro_set_audio_sample retro_set_audio_sample_batch retro_set_input_poll retro_set_input_state retro_load_game retro_run retro_unload_game; do
+            readelf -Ws "$CORE" | awk -v sym="$symbol" '$4 == "FUNC" && $5 == "GLOBAL" && $6 == "DEFAULT" && $7 != "UND" && $8 == sym { found=1 } END { exit !found }'
+          done
+          echo "ELF64/AArch64, Android dependencies and required libretro exports verified."
+
+      - name: Package core into Android app
+        run: |
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          cp third_party/pcsx_rearmed-upstream/pcsx_rearmed_libretro.so app/src/main/jniLibs/arm64-v8a/libpcsx_rearmed_libretro.so
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Prepare original NASCAR Rumble cover launcher icon
+        run: |
+          python3 scripts/prepare_launcher_icon.py
+
+      - name: Build Android APK with packaged core
+        run: gradle assembleDebug
+
+      - name: Verify APK contains ARM64 core and license
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -l "$APK" | grep 'lib/arm64-v8a/libpcsx_rearmed_libretro.so'
+          unzip -l "$APK" | grep 'PCSX-REARMED-GPL-2.0.txt'
+          unzip -l "$APK" | grep -E 'res/mipmap-(mdpi|hdpi|xhdpi|xxhdpi|xxxhdpi)-v4/ic_launcher.png'
+          unzip -l "$APK" | grep 'lib/arm64-v8a/libnara_libretro_host.so'
+          unzip -p "$APK" lib/arm64-v8a/libpcsx_rearmed_libretro.so > /tmp/core-from-apk.so
+          unzip -p "$APK" lib/arm64-v8a/libnara_libretro_host.so > /tmp/host-from-apk.so
+          readelf -h /tmp/core-from-apk.so | grep 'Machine:.*AArch64'
+          readelf -h /tmp/host-from-apk.so | grep 'Machine:.*AArch64'
+          for symbol in Java_com_nascar_rumble_MainActivity_probeCore Java_com_nascar_rumble_MainActivity_nativeLoadGame Java_com_nascar_rumble_MainActivity_nativeUnloadGame Java_com_nascar_rumble_MainActivity_nativeSetButton Java_com_nascar_rumble_MainActivity_nativeSetSurface Java_com_nascar_rumble_MainActivity_nativeStartLoop Java_com_nascar_rumble_MainActivity_nativeStopLoop Java_com_nascar_rumble_MainActivity_nativeGetAudioSampleRate Java_com_nascar_rumble_MainActivity_nativePullAudio; do
+            readelf -Ws /tmp/host-from-apk.so | awk -v sym="$symbol" '$4 == "FUNC" && $5 == "GLOBAL" && $6 == "DEFAULT" && $7 != "UND" && $8 == sym { found=1 } END { exit !found }'
+          done
+          echo "APK contains ARM64 core, ARM64 JNI host and all required JNI entry points."
+
+      - name: Upload ARM64 core and debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nascar-rumble-burik-lite-arm64-debug
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/src/main/jniLibs/arm64-v8a/libpcsx_rearmed_libretro.so
+            third_party/pcsx_rearmed-upstream/COPYING
+            third_party/pcsx_rearmed-upstream/README.md
+            third_party/pcsx_rearmed-upstream/Makefile.libretro
+          if-no-files-found: error
