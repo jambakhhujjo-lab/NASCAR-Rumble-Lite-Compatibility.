@@ -48,7 +48,7 @@ Last updated: 2026-12-14
 ## Static review findings / next work
 
 - The APK is ARM64-only. Do not hand it out as confirmed compatible until the handset ABI is known.
-- The launcher currently decodes a 1672 × 941 background bitmap. Review decode memory and scaling before low-memory runtime testing.
+- The launcher background is now decoded as RGB_565 instead of ARGB_8888, halving its pixel-buffer footprint while preserving the original dimensions. CI validation is pending; real-device memory behavior still needs measurement.
 - The launcher icon preparation script still downloads its source image during CI. Make this input deterministic in a later build-hygiene checkpoint.
 - UI build label now matches package version 0.1.0 (commit `3741213511b88ffe153a11b80453bbbd693e836c`).
 - CI run #5 is checking the JNI host's dynamic dependencies as well as the core; result pending.

@@ -143,8 +143,20 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             scaleType = ImageView.ScaleType.MATRIX
             contentDescription = null
             try {
+                val decodeOptions = BitmapFactory.Options().apply {
+                    // The launcher background is an opaque JPEG. RGB_565 halves
+                    // decoded bitmap memory versus ARGB_8888 on low-memory devices.
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                    inDither = true
+                }
                 assets.open("NASCAR_Rumble_Launcher_Background_Clean.jpg").use { input ->
-                    setImageBitmap(BitmapFactory.decodeStream(input))
+                    val bitmap = BitmapFactory.decodeStream(input, null, decodeOptions)
+                        ?: throw IllegalStateException("Launcher background decode returned null")
+                    setImageBitmap(bitmap)
+                    android.util.Log.i(
+                        "NASCAR-RUMBLE",
+                        "Launcher background decoded as RGB_565: ${bitmap.width}x${bitmap.height}"
+                    )
                 }
             } catch (error: Throwable) {
                 android.util.Log.e("NASCAR-RUMBLE", "Launcher background could not be loaded", error)
