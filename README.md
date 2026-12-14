@@ -46,7 +46,7 @@ No unrelated gameplay or UI feature development. The main repository is read-onl
 - Launcher background decode uses RGB_565 to reduce bitmap memory.
 - Native audio pull fills the reusable Kotlin PCM buffer directly, avoiding a temporary native vector allocation and copy.
 - PCSX-ReARMed is built for ARMv7 NEON.
-- CI checks APK metadata, signature, ZIP alignment/integrity, JNI/core symbols, ELF32/ARM architecture, ABI packaging path, and checksums.
+- CI checks APK metadata, signature, ZIP alignment/integrity, JNI/core symbols, ELF32/ARM architecture, ABI packaging path, checksums, and a source-level install/startup contract. No emulator job is used.
 
 ## Latest verified artifact status
 
@@ -62,7 +62,7 @@ No unrelated gameplay or UI feature development. The main repository is read-onl
 
 **Physical-device runtime is not yet verified.** Run #20's emulator job failed before the emulator booted because the GitHub-hosted Linux runner did not provide hardware acceleration. No install, startup, JNI runtime, game load, audio, controls, or gameplay test ran in that job. This is a CI environment failure, not evidence of an app crash or successful launch.
 
-Google Developer Device Platform's catalog lists a physical Infinix SMART 8 / X6525 device (catalog ID `infinix-x6525-33`), but access requires a Google Cloud project and may incur charges. No paid session has been started. The project will prioritize free local/CI checks and a physical handset test when one is available.
+Paid cloud/device testing is explicitly out of scope. The project will use free source/static checks and a physical handset test only if the device becomes available without cost.
 
 ## Validation rules
 
