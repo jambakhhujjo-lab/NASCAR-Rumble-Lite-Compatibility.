@@ -1,6 +1,6 @@
 # Burik Lite Project Checkpoint
 
-Last updated: 2026-12-14
+Last updated: 2026-12-14 (after CI run #6 failure review)
 
 ## Fixed project boundaries
 
@@ -48,12 +48,19 @@ Last updated: 2026-12-14
 ## Static review findings / next work
 
 - The APK is ARM64-only. Do not hand it out as confirmed compatible until the handset ABI is known.
-- The launcher background is now decoded as RGB_565 instead of ARGB_8888, halving its pixel-buffer footprint while preserving the original dimensions. CI validation is pending; real-device memory behavior still needs measurement.
+- The launcher background decode was changed to RGB_565. CI run #6 exposed a compile error because `Bitmap.Config` was referenced without importing `android.graphics.Bitmap`; the missing import has now been added in a follow-up commit. The next CI run must confirm the fix. Real-device memory behavior still needs measurement.
 - The launcher icon preparation script still downloads its source image during CI. Make this input deterministic in a later build-hygiene checkpoint.
 - UI build label now matches package version 0.1.0 (commit `3741213511b88ffe153a11b80453bbbd693e836c`).
-- CI run #5 is checking the JNI host's dynamic dependencies as well as the core; result pending.
-- JNI host dynamic dependencies are now checked against Android system libraries; run #5 passed.
+- CI run #5 passed the JNI host dynamic-dependency allowlist check.
+- JNI host dynamic dependencies are checked against Android system libraries; run #5 passed.
 - A successful build and APK verification do not prove installation or gameplay on the target handset.
+
+## Latest CI failure review
+
+- Run #6 failed at `:app:compileDebugKotlin` with `Unresolved reference: Bitmap` in `MainActivity.kt:149`.
+- Native core build and core verification passed; APK build, APK verification, and artifact upload were skipped because Kotlin compilation failed.
+- Root cause: missing `android.graphics.Bitmap` import after introducing `Bitmap.Config.RGB_565`.
+- Follow-up code commit adds the missing import. Awaiting the next CI run before marking the RGB_565 checkpoint complete.
 
 ## Operating rule
 
